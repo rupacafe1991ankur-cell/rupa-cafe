@@ -540,7 +540,9 @@ app.delete("/api/hero-slides/:id", async (req, res) => {
 
 });
 
-
+app.get("/api/ping", (req, res) => {
+  res.json({ ok: true, time: Date.now() });
+});
 // Menu APIs
 app.get("/api/menu", async (req,res)=>{
 
