@@ -2939,6 +2939,37 @@ res.status(500).end();
 
 });
 
+// ... aapke baaki saare routes (jaise /sitemap.xml) yahan khatam honge ...
+
+app.use((err, req, res, next) => {
+  console.error("Server Error:", err);
+  if (req.path.startsWith("/api/")) {
+    return res.status(500).json({
+      success: false,
+      message: err.message || "Internal Server Error"
+    });
+  }
+  res.status(500).send("Internal Server Error");
+});
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log("======================================");
+    console.log("✅ Rupa Cafe server running");
+    console.log("🌐 Environment:", process.env.NODE_ENV || "development");
+    console.log("🚀 Port:", PORT);
+    console.log("======================================");
+  });
+}
+
+module.exports = app;
+```[cite: 10]
+
+### Extra Check: Static Middleware Order
+`server.js` ke upar jahan `app.use("/", express.static(...))` aur `app.use("/admin", express.static(...))` likha hai, woh saare `/api/...` routes se pehle hi hona chahiye[cite: 10]—aur `vercel.json` mein `/api/(.*)` ka rewrite `/server.js` par set hona chahiye.
+
+`vercel.json`, `server.js`, aur CSS file mein `cafe1.jpg` ka change commit karke deployment **Ready** ho jaye, to batayein—phir hum console check karenge!
+
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log("======================================");
