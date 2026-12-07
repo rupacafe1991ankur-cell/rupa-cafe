@@ -1996,33 +1996,27 @@ message:err.message
 }
 
 });
-app.get("/api/favorites/:phone", async (req,res)=>{
+app.get("/api/favorites/:phone", async (req, res) => {
+  const { data: favorites } = await supabase
+    .from("favorites")
+    .select("*")
+    .eq("phone", req.params.phone);
 
-const { data:favorites } =
-await supabase
-.from("favorites")
-.select("*")
-.eq("phone", req.params.phone);
+  const { data: menu } = await supabase
+    .from("menu")
+    .select("*");
 
+  const userFavs = (favorites || [])
+    .map((f) => {
+      const item = (menu || []).find(
+        (m) => String(m.id) === String(f.item_id)
+      );
+      return item || null;
+    })
+    .filter(Boolean);
 
-const userFavs =
-(favorites || [])
-.map(f => {
-
-const item =
-menu.find(
-m => String(m.id) === String(f.item_id)
-);
-
-return item || null;
-
-})
-.filter(Boolean);
-
-res.json(userFavs);
-
-});
-app.post("/api/favorites", async (req,res)=>{
+  res.json(userFavs);
+});app.post("/api/favorites", async (req,res)=>{
 
 const { data:exists } =
 await supabase
