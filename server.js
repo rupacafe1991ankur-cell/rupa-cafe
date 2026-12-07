@@ -1997,26 +1997,40 @@ message:err.message
 
 });
 app.get("/api/favorites/:phone", async (req, res) => {
-  const { data: favorites } = await supabase
-    .from("favorites")
-    .select("*")
-    .eq("phone", req.params.phone);
+  try {
+    const { data: favorites, error: favError } = await supabase
+      .from("favorites")
+      .select("*")
+      .eq("phone", req.params.phone);
 
-  const { data: menu } = await supabase
-    .from("menu")
-    .select("*");
+    if (favError) {
+      return res.json([]);
+    }
 
-  const userFavs = (favorites || [])
-    .map((f) => {
-      const item = (menu || []).find(
-        (m) => String(m.id) === String(f.item_id)
-      );
-      return item || null;
-    })
-    .filter(Boolean);
+    const { data: menu, error: menuError } = await supabase
+      .from("menu")
+      .select("*");
 
-  res.json(userFavs);
-});app.post("/api/favorites", async (req,res)=>{
+    if (menuError) {
+      return res.json([]);
+    }
+
+    const userFavs = (favorites || [])
+      .map((f) => {
+        const item = (menu || []).find(
+          (m) => String(m.id) === String(f.item_id)
+        );
+        return item || null;
+      })
+      .filter(Boolean);
+
+    res.json(userFavs);
+  } catch (err) {
+    console.log("Favorites Error:", err);
+    res.status(500).json([]);
+  }
+});
+app.post("/api/favorites", async (req,res)=>{
 
 const { data:exists } =
 await supabase
