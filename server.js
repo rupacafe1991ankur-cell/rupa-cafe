@@ -2931,10 +2931,14 @@ res.status(500).end();
 
 });
 
-app.listen(PORT, () => {
-  console.log("======================================");
-  console.log("✅ Rupa Cafe server running");
-  console.log("🌐 Environment:", process.env.NODE_ENV || "development");
-  console.log("🚀 Port:", PORT);
-  console.log("======================================");
-});  console.log("======================================");
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log("======================================");
+    console.log("✅ Rupa Cafe server running");
+    console.log("🌐 Environment:", process.env.NODE_ENV || "development");
+    console.log("🚀 Port:", PORT);
+    console.log("======================================");
+  });
+}
+
+module.exports = app;
