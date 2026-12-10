@@ -1,111 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-
-<meta charset="UTF-8">
-
-<title>
-Register - Rupa Cafe
-</title>
-
-<link
-rel="stylesheet"
-href="/css/style.css">
-
+  <meta charset="UTF-8">
+  <title>Register - Rupa Cafe</title>
+  <link rel="stylesheet" href="/css/style.css">
 </head>
-
 <body>
+  <div class="auth-page">
+    <div class="auth-box">
+      <h2>Register</h2>
+      <input id="regName" placeholder="Name">
+      <input id="regPhone" placeholder="Phone">
+      <input id="regEmail" placeholder="Email">
+      <input id="regPassword" type="password" placeholder="Password">
+      <button type="button" class="btn" onclick="registerUser()">Register</button>
+    </div>
+  </div>
 
-<div class="auth-page">
-<div class="auth-box">
+  <script>
+    async function registerUser() {
+      const name = document.getElementById("regName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
 
-<h2>
-Register
-</h2>
+      if (!name || !phone || !email || !password) {
+        alert("Please fill all fields");
+        return;
+      }
 
-<input
-id="regName"
-placeholder="Name">
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, email, password })
+      });
 
-<input
-id="regPhone"
-placeholder="Phone">
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message || "Registration failed");
+        return;
+      }
 
-<input
-id="regEmail"
-placeholder="Email">
-
-<input
-id="regPassword"
-type="password"
-placeholder="Password">
-
-<button
-class="btn"
-onclick="registerUser()">
-
-Register
-
-</button>
-
-</div>
-</div>div
-<script>
-
-async function registerUser(){
-
-const res =
-await fetch(
-"/api/register",
-{
-
-method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
-body:JSON.stringify({
-
-name:
-regName.value,
-
-phone:
-regPhone.value,
-
-email:
-regEmail.value,
-
-password:
-regPassword.value
-
-})
-
-});
-
-const data =
-await res.json();
-
-if(!data.success){
-
-alert(
-data.message
-);
-
-return;
-
-}
-
-alert(
-"Registration Successful"
-);
-
-window.location =
-"/login.html";
-
-}
-
-</script>
-
+      alert("Registration Successful");
+      window.location.href = "/login.html";
+    }
+  </script>
 </body>
 </html>
