@@ -24,6 +24,12 @@
     "sib-api-v3-sdk": "^8.5.0",
     "sitemap": "^9.0.1"
   },
+  "devDependencies": {
+    "concurrently": "^9.0.0",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "wait-on": "^8.0.0"
+  },
   "build": {
     "appId": "com.sg.restaurant",
     "productName": "Rupa Cafe",
