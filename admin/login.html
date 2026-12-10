@@ -1,66 +1,49 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Rupa Cafe Admin Login</title>
-<link rel="stylesheet" href="/admin/css/style.css">
+  <meta charset="UTF-8">
+  <title>Rupa Cafe Admin Login</title>
+  <link rel="stylesheet" href="/admin/css/style.css">
 </head>
 <body>
-<div class="login">
-  <h1> Rupa CafeLogin</h1>
-  <input id="user" placeholder="Username">
-  <input id="pass" type="password" placeholder="Password">
-  <button class="btn" onclick="login()">Login</button>
-  <!--
-<p><b>Username:</b> admin<br><b>Password:</b> Tanmay@542</p>
--->
-</div>
-<script>
-async function login(){
+  <div class="login">
+    <h1>Rupa Cafe Login</h1>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+    <button type="button" class="btn" onclick="login()">Login</button>
+  </div>
 
-const username =
-document.getElementById("user").value.trim();
+  <script>
+    async function login() {
+      const username = document.getElementById("user").value.trim();
+      const password = document.getElementById("pass").value.trim();
 
-const password =
-document.getElementById("pass").value.trim();
+      try {
+        const res = await fetch("/api/admin-login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            username,
+            password
+          })
+        });
 
-try{
+        const data = await res.json();
 
-const res = await fetch("/api/admin-login",{
-method:"POST",
-headers:{
-"Content-Type":"application/json"
-},
-body: JSON.stringify({
-username,
-password
-})
-});
+        if (!data.success) {
+          alert(data.message || "Invalid Admin Credentials");
+          return;
+        }
 
-const data = await res.json();
-
-if(!data.success){
-alert(data.message || "Invalid Admin Credentials");
-return;
-}
-
-localStorage.setItem(
-"adminKey",
-data.adminKey
-);
-
-location.href="/admin/dashboard.html";
-
-}catch(err){
-
-console.error(err);
-
-alert("Server Error");
-
-}
-
-}
-</script>
+        localStorage.setItem("adminKey", data.adminKey);
+        location.href = "/admin/dashboard.html";
+      } catch (err) {
+        console.error(err);
+        alert("Server Error");
+      }
+    }
+  </script>
 </body>
 </html>
