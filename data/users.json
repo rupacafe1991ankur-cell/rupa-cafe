@@ -11,13 +11,13 @@
     "name": "Vansh Prajapati",
     "phone": "08923558700",
     "email": "vanshprajapati8700@gmail.com",
-    "password": "vansh@8700"
+    "password": "$2b$10$replaceWithHashedPassword1"
   },
   {
     "id": 1780744895449,
     "name": "Vansh Prajapati",
     "phone": "8923558700",
     "email": "vanshprajapati8700@gmail.com",
-    "password": "Vijay@8700"
+    "password": "$2b$10$replaceWithHashedPassword2"
   }
 ]
