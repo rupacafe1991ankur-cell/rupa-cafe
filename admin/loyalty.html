@@ -1,155 +1,85 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
-<meta charset="UTF-8">
-<title>Loyalty Points</title>
-
-<link
-rel="stylesheet"
-href="/admin/css/style.css">
-
+  <meta charset="UTF-8">
+  <title>Loyalty Points</title>
+  <link rel="stylesheet" href="/admin/css/style.css">
 </head>
-
 <body>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <h2>Rupa Cafe Admin</h2>
+      <a href="/admin/dashboard.html">Dashboard</a>
+      <a href="/admin/menu.html">Food Items</a>
+      <a href="/admin/orders.html">Customer Orders</a>
+      <a href="/admin/reviews.html">Customer Reviews</a>
+      <a href="/admin/coupons.html">Coupons</a>
+      <a href="/admin/loyalty.html">Loyalty Points</a>
+      <a href="/admin/site.html">Website Settings</a>
+      <a href="/admin/hero.html">Hero Slider Manager</a>
+      <a href="/">View Frontend</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </aside>
 
-<div class="admin-layout">
+    <main class="main">
+      <h1>Loyalty Points</h1>
 
-<aside class="sidebar">
+      <table>
+        <thead>
+          <tr>
+            <th>Phone Number</th>
+            <th>Points</th>
+            <th>Tier</th>
+          </tr>
+        </thead>
+        <tbody id="pointsTable"></tbody>
+      </table>
+    </main>
+  </div>
 
-<h2>Rupa Cafe Admin</h2>
+  <script src="/admin/js/admin.js"></script>
+  <script>
+    async function loadPoints() {
+      const adminKey = localStorage.getItem("adminKey") || "";
 
-<a href="/admin/dashboard.html">
-Dashboard
-</a>
+      const response = await fetch("/api/all-points", {
+        headers: {
+          "x-admin-key": adminKey
+        }
+      });
 
-<a href="/admin/menu.html">
-Food Items
-</a>
+      const data = await response.json();
 
-<a href="/admin/orders.html">
-Customer Orders
-</a>
-<a href="/admin/reviews.html">
-Customer Reviews
-</a>
-<a href="/admin/coupons.html">
-Coupons
-</a>
-<a href="/admin/loyalty.html">
-Loyalty Points
-</a>
+      if (!Array.isArray(data)) {
+        console.error("API Error:", data);
+        document.getElementById("pointsTable").innerHTML =
+          `<tr><td colspan="3">Unauthorized or No Data Found</td></tr>`;
+        return;
+      }
 
-<a href="/admin/site.html">
-Website Settings
-</a>
+      const pointsTable = document.getElementById("pointsTable");
 
-<a href="/admin/hero.html">
-Hero Slider Manager
-</a>
+      pointsTable.innerHTML = data.map(p => {
+        let tier = "Bronze 🥉";
+        if (p.points >= 100) tier = "Silver 🥈";
+        if (p.points >= 500) tier = "Gold 🥇";
+        if (p.points >= 1000) tier = "Platinum 💎";
 
-<a href="/">
-View Frontend
-</a>
-
-<a
-href="#"
-
-onclick="logout()">
-
-Logout
-
-</a>
-
-<script src="/admin/js/admin.js"></script>
-
-</aside>
-
-<main class="main">
-
-<h1>Loyalty Points</h1>
-
-<table>
-
-<thead>
-
-<tr>
-
-<th>Phone Number</th>
-<th>Points</th>
-<th>Tier</th>
-
-</tr>
-
-</thead>
-
-<tbody id="pointsTable">
-
-</tbody>
-
-</table>
-
-</main>
-
-</div>
-
-<script>
-async function loadPoints() {
-
-  const adminKey = localStorage.getItem("adminKey");
-
-  const response = await fetch("/api/all-points", {
-    headers: {
-      "x-admin-key": adminKey
+        return `
+          <tr>
+            <td>${p.phone}</td>
+            <td>${p.points}</td>
+            <td>${tier}</td>
+          </tr>
+        `;
+      }).join("");
     }
-  });
 
-  const data = await response.json();
+    if (localStorage.getItem("darkMode") === "true") {
+      document.body.classList.add("dark-mode");
+    }
 
-  if (!Array.isArray(data)) {
-    console.error("API Error:", data);
-    document.getElementById("pointsTable").innerHTML =
-      `<tr>
-        <td colspan="3">Unauthorized or No Data Found</td>
-      </tr>`;
-    return;
-  }
-
-  const pointsTable =
-    document.getElementById("pointsTable");
-
-  pointsTable.innerHTML = data.map(p => {
-
-    let tier = "Bronze 🥉";
-
-    if (p.points >= 100)
-      tier = "Silver 🥈";
-
-    if (p.points >= 500)
-      tier = "Gold 🥇";
-
-    if (p.points >= 1000)
-      tier = "Platinum 💎";
-
-    return `
-      <tr>
-        <td>${p.phone}</td>
-        <td>${p.points}</td>
-        <td>${tier}</td>
-      </tr>
-    `;
-
-  }).join("");
-}
-
-loadPoints();
-</script>
-<script>
-if(localStorage.getItem("darkMode")==="true"){
-    document.body.classList.add("dark-mode");
-}
-</script>
+    loadPoints();
+  </script>
 </body>
-
 </html>
