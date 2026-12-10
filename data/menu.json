@@ -17,7 +17,9 @@
     "price": 90,
     "desc": "Crispy kachori with curd, chutney and masala.",
     "available": true,
-    "image": "/uploads/1779266102550-download--2-.jpg"
+    "image": "/uploads/1779266102550-download--2-.jpg",
+    "popular": false,
+    "bestSeller": false
   },
   {
     "id": 103,
@@ -26,7 +28,9 @@
     "price": 180,
     "desc": "Dal, sabzi, rice, roti, salad and sweet.",
     "available": true,
-    "image": "/uploads/1779266127341-download--3-.jpg"
+    "image": "/uploads/1779266127341-download--3-.jpg",
+    "popular": false,
+    "bestSeller": false
   },
   {
     "id": 104,
@@ -35,7 +39,9 @@
     "price": 60,
     "desc": "Soft and juicy traditional Indian sweet.",
     "available": true,
-    "image": "/uploads/1779266064956-download.jpg"
+    "image": "/uploads/1779266064956-download.jpg",
+    "popular": false,
+    "bestSeller": false
   },
   {
     "id": 106,
@@ -273,7 +279,7 @@
     "name": "Dal Makhni",
     "category": "Indian Curry",
     "price": 220,
-    "desc": "",
+    "desc": "Slow-cooked creamy black lentils.",
     "available": true,
     "popular": false,
     "bestSeller": false,
