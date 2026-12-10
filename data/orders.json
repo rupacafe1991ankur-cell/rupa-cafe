@@ -66,7 +66,7 @@
         "qty": 6
       }
     ],
-    "total": 0,
+    "total": 292,
     "paymentStatus": "Paid",
     "paymentId": "",
     "status": "Pending",
@@ -97,7 +97,7 @@
         "qty": 1
       }
     ],
-    "total": 44,
+    "total": 220,
     "paymentMethod": "counter",
     "paymentStatus": "Paid",
     "paymentId": "",
@@ -231,7 +231,7 @@
     "coupon": "",
     "couponDiscount": 0,
     "paymentMethod": "counter",
-    "paymentStatus": "Pay At Counter",
+    "paymentStatus": "Pending",
     "paymentId": "",
     "status": "Pending",
     "time": "6/10/2026, 3:38:45 PM"
