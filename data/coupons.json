@@ -1,7 +1,7 @@
 [
   {
     "code": "WELCOME10",
-    "discount": 80,
+    "discount": 10,
     "minOrder": 50,
     "expiry": "",
     "active": true
