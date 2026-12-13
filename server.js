@@ -11,6 +11,7 @@ const helmet = require("helmet");
 const multer = require("multer");
 const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("cloudinary").v2;
+const fs = require("fs");
 const path = require("path");
 const ExcelJS = require("exceljs");
 const PDFDocument = require("pdfkit");
@@ -25,7 +26,8 @@ const otpStore = {};
 const verifiedOtpUsers = {};
 
 // =======================================
-// Using Supabase Instead of MongoDB
+// MongoDB Disabled
+// Using Supabase Instead
 // =======================================
 const supabase = require("./config/supabase");
 console.log("✅ Supabase Loaded");
@@ -45,8 +47,6 @@ const razorpay = new Razorpay({
 });
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(cors());
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -57,11 +57,13 @@ const loginLimiter = rateLimit({
   }
 });
 
+app.use(express.urlencoded({ extended: true }));
+app.use(cors());
 app.use("/", express.static(path.join(__dirname, "public")));
 
 function adminAuth(req, res, next) {
   const token = req.headers["x-admin-key"];
-  if (!process.env.ADMIN_KEY || token !== process.env.ADMIN_KEY) {
+  if (token !== process.env.ADMIN_KEY) {
     return res.status(401).json({
       success: false,
       message: "Unauthorized"
@@ -73,7 +75,24 @@ function adminAuth(req, res, next) {
 app.use("/admin", express.static(path.join(__dirname, "admin")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// ================= CLOUDINARY + MULTER =================
+const menuFile = path.join(__dirname, "data", "menu.json");
+const siteFile = path.join(__dirname, "data", "site.json");
+const reviewsFile = path.join(__dirname, "data", "reviews.json");
+const couponsFile = path.join(__dirname, "data", "coupons.json");
+
+function readJSON(file, fallback) {
+  try {
+    if (!fs.existsSync(file)) return fallback;
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    return fallback;
+  }
+}
+
+function writeJSON(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2));
+}
+
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
   if (allowedTypes.includes(file.mimetype)) {
@@ -108,68 +127,61 @@ const upload = multer({
 app.post("/api/upload-hero", adminAuth, upload.single("image"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({
-      success: false,
-      message: "No image uploaded"
+      success: false
     });
   }
+
   res.json({
     success: true,
     url: req.file.path
   });
 });
 
-// ================= SITE SETTINGS (SUPABASE) =================
-async function getSiteSettings() {
+// Site settings
+app.get("/api/site", async (req, res) => {
   const { data, error } = await supabase
     .from("site_settings")
     .select("*")
     .eq("id", 1)
     .single();
 
-  if (error || !data) return {};
-  return data.data || {};
-}
-
-app.get("/api/site", async (req, res) => {
-  try {
-    const siteData = await getSiteSettings();
-    res.json(siteData);
-  } catch (err) {
-    res.json({});
+  if (error) {
+    return res.json({});
   }
+
+  res.json(data.data || {});
 });
 
 app.put("/api/site", adminAuth, async (req, res) => {
-  try {
-    const { error } = await supabase
-      .from("site_settings")
-      .upsert(
-        {
-          id: 1,
-          data: req.body
-        },
-        { onConflict: "id" }
-      );
+  const { error } = await supabase
+    .from("site_settings")
+    .update({
+      data: req.body
+    })
+    .eq("id", 1);
 
-    if (error) {
-      return res.json({
-        success: false,
-        message: error.message
-      });
-    }
-
-    res.json({ success: true });
-  } catch (err) {
-    res.json({
-      success: false,
-      message: err.message
+  if (error) {
+    return res.json({
+      success: false
     });
   }
+
+  res.json({
+    success: true
+  });
 });
 
-// ================= HERO SLIDES (SUPABASE) =================
+// ================= HERO SLIDES =================
+
 app.get("/api/hero-slides", async (req, res) => {
   try {
+    const { count } = await supabase
+      .from("hero_slides")
+      .select("*", {
+        count: "exact",
+        head: true
+      });
+
     const { data, error } = await supabase
       .from("hero_slides")
       .select("*")
@@ -197,13 +209,16 @@ app.get("/api/hero-slides", async (req, res) => {
   }
 });
 
-app.post("/api/hero-slides", adminAuth, async (req, res) => {
+app.post("/api/hero-slides", async (req, res) => {
   try {
     const { title, subtitle, button_text, button_link, image } = req.body;
 
     const { count, error: countError } = await supabase
       .from("hero_slides")
-      .select("*", { count: "exact", head: true });
+      .select("*", {
+        count: "exact",
+        head: true
+      });
 
     if (countError) {
       return res.status(500).json({
@@ -248,9 +263,10 @@ app.post("/api/hero-slides", adminAuth, async (req, res) => {
   }
 });
 
-app.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
+app.put("/api/hero-slides/reorder", async (req, res) => {
   try {
     const { slides } = req.body;
+
     if (!Array.isArray(slides)) {
       return res.status(400).json({
         success: false,
@@ -261,7 +277,9 @@ app.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
     for (const slide of slides) {
       const { error } = await supabase
         .from("hero_slides")
-        .update({ sort_order: slide.sort_order })
+        .update({
+          sort_order: slide.sort_order
+        })
         .eq("id", slide.id);
 
       if (error) {
@@ -272,7 +290,9 @@ app.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
       }
     }
 
-    res.json({ success: true });
+    res.json({
+      success: true
+    });
   } catch (err) {
     res.status(500).json({
       success: false,
@@ -281,7 +301,7 @@ app.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
   }
 });
 
-app.put("/api/hero-slides/:id", adminAuth, async (req, res) => {
+app.put("/api/hero-slides/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { title, subtitle, button_text, button_link, image, active } = req.body;
@@ -318,7 +338,7 @@ app.put("/api/hero-slides/:id", adminAuth, async (req, res) => {
   }
 });
 
-app.delete("/api/hero-slides/:id", adminAuth, async (req, res) => {
+app.delete("/api/hero-slides/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { error } = await supabase
@@ -333,7 +353,9 @@ app.delete("/api/hero-slides/:id", adminAuth, async (req, res) => {
       });
     }
 
-    res.json({ success: true });
+    res.json({
+      success: true
+    });
   } catch (err) {
     res.status(500).json({
       success: false,
@@ -346,7 +368,7 @@ app.get("/api/ping", (req, res) => {
   res.json({ ok: true, time: Date.now() });
 });
 
-// ================= MENU APIs (SUPABASE) =================
+// Menu APIs
 app.get("/api/menu", async (req, res) => {
   const { data, error } = await supabase
     .from("menu")
@@ -368,9 +390,9 @@ app.post("/api/menu", adminAuth, upload.single("image"), async (req, res) => {
     price: Number(req.body.price) || 0,
     desc: req.body.desc || "",
     available: req.body.available === "true" || req.body.available === true,
-    popular: req.body.popular === "true" || req.body.popular === true,
-    bestSeller: req.body.bestSeller === "true" || req.body.bestSeller === true,
-    image: req.file ? req.file.path : req.body.image || ""
+    popular: req.body.popular === "true",
+    bestSeller: req.body.bestSeller === "true",
+    image: req.file ? req.file.path : ""
   };
 
   const { error } = await supabase.from("menu").insert({
@@ -406,15 +428,13 @@ app.put("/api/menu/:id", adminAuth, upload.single("image"), async (req, res) => 
     category: req.body.category,
     price: Number(req.body.price),
     description: req.body.desc,
-    available: req.body.available === "true" || req.body.available === true,
-    popular: req.body.popular === "true" || req.body.popular === true,
-    best_seller: req.body.bestSeller === "true" || req.body.bestSeller === true
+    available: req.body.available === "true",
+    popular: req.body.popular === "true",
+    best_seller: req.body.bestSeller === "true"
   };
 
   if (req.file) {
     updateData.image = req.file.path;
-  } else if (typeof req.body.image === "string" && req.body.image.trim() !== "") {
-    updateData.image = req.body.image.trim();
   }
 
   const { error } = await supabase
@@ -429,7 +449,9 @@ app.put("/api/menu/:id", adminAuth, upload.single("image"), async (req, res) => 
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.put("/api/menu/:id/availability", adminAuth, async (req, res) => {
@@ -441,10 +463,14 @@ app.put("/api/menu/:id/availability", adminAuth, async (req, res) => {
     .eq("id", Number(req.params.id));
 
   if (error) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.delete("/api/menu/:id", adminAuth, async (req, res) => {
@@ -462,7 +488,9 @@ app.delete("/api/menu/:id", adminAuth, async (req, res) => {
       });
     }
 
-    return res.json({ success: true });
+    return res.json({
+      success: true
+    });
   } catch (err) {
     console.log(err);
     return res.status(500).json({
@@ -472,17 +500,14 @@ app.delete("/api/menu/:id", adminAuth, async (req, res) => {
   }
 });
 
-// ================= ORDERS APIs (SUPABASE + BREVO) =================
+// Orders APIs
 app.post("/api/order", async (req, res) => {
   const items = req.body.items || [];
-  if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({
-      success: false,
-      message: "Cart is empty"
-    });
-  }
 
-  const { data: menu, error: menuError } = await supabase.from("menu").select("*");
+  const { data: menu, error: menuError } = await supabase
+    .from("menu")
+    .select("*");
+
   if (menuError) {
     return res.status(500).json({
       success: false,
@@ -490,7 +515,14 @@ app.post("/api/order", async (req, res) => {
     });
   }
 
-  const site = await getSiteSettings();
+  const { data: siteRow } = await supabase
+    .from("site_settings")
+    .select("*")
+    .eq("id", 1)
+    .single();
+
+  const site = (siteRow && siteRow.data) || readJSON(siteFile, {});
+
   if (req.body.orderType === "delivery" && site.deliveryEnabled === false) {
     return res.status(400).json({
       success: false,
@@ -499,30 +531,31 @@ app.post("/api/order", async (req, res) => {
   }
 
   let calculatedTotal = 0;
+
   for (const cartItem of items) {
-    const originalItem = (menu || []).find((m) => Number(m.id) === Number(cartItem.id));
+    const originalItem = (menu || []).find(
+      (m) => Number(m.id) === Number(cartItem.id)
+    );
+
     if (!originalItem) {
       return res.status(400).json({
         success: false,
         message: "Invalid food item"
       });
     }
-    if (originalItem.available === false) {
-      return res.status(400).json({
-        success: false,
-        message: originalItem.name + " is currently not available."
-      });
-    }
+
     const qty = Number(cartItem.qty) || 1;
     calculatedTotal += Number(originalItem.price) * qty;
   }
 
-  const { data: coupons } = await supabase.from("coupons").select("*");
+  const { data: dbCoupons } = await supabase.from("coupons").select("*");
+  const coupons = dbCoupons && dbCoupons.length ? dbCoupons : readJSON(couponsFile, []);
+
   let couponDiscount = 0;
   let appliedCoupon = "";
 
   if (req.body.coupon) {
-    const coupon = (coupons || []).find(
+    const coupon = coupons.find(
       (c) =>
         String(c.code || "").toUpperCase() === String(req.body.coupon).toUpperCase() &&
         c.active === true
@@ -555,10 +588,6 @@ app.post("/api/order", async (req, res) => {
     });
   }
 
-  const deliveryCharge = Number(req.body.deliveryCharge) || 0;
-  const loyaltyDiscount = Number(req.body.loyaltyDiscount || 0);
-  const finalTotal = Math.max(0, calculatedTotal - couponDiscount - loyaltyDiscount + deliveryCharge);
-
   const order = {
     id: Date.now(),
     tableNumber: req.body.tableNumber || "",
@@ -569,18 +598,30 @@ app.post("/api/order", async (req, res) => {
     landmark: req.body.landmark || "",
     latitude: req.body.latitude || "",
     longitude: req.body.longitude || "",
-    deliveryCharge,
+    deliveryCharge: Number(req.body.deliveryCharge) || 0,
     items,
-    total: finalTotal,
+    total: calculatedTotal - couponDiscount + (Number(req.body.deliveryCharge) || 0),
     coupon: appliedCoupon,
     couponDiscount,
-    loyaltyDiscount,
+    loyaltyDiscount: Number(req.body.loyaltyDiscount || 0),
     paymentMethod: req.body.paymentMethod || "online",
     paymentStatus: req.body.paymentMethod === "counter" ? "Pay At Counter" : "Pending",
     paymentId: "",
     status: req.body.status || "Pending",
     time: new Date().toLocaleString()
   };
+
+  const unavailableItem = items.find((cartItem) => {
+    const original = (menu || []).find((m) => m.id === cartItem.id);
+    return original && original.available === false;
+  });
+
+  if (unavailableItem) {
+    return res.status(400).json({
+      success: false,
+      message: unavailableItem.name + " is currently not available."
+    });
+  }
 
   const { error: orderInsertError } = await supabase.from("orders").insert({
     id: order.id,
@@ -614,6 +655,7 @@ app.post("/api/order", async (req, res) => {
   }
 
   const earnedPoints = Math.floor(Number(order.total) / 10);
+
   const { data: existingPointUser } = await supabase
     .from("points")
     .select("*")
@@ -682,7 +724,9 @@ app.get("/api/orders", adminAuth, async (req, res) => {
 app.put("/api/orders/:id/status", adminAuth, async (req, res) => {
   const { data: updatedOrder, error } = await supabase
     .from("orders")
-    .update({ status: req.body.status })
+    .update({
+      status: req.body.status
+    })
     .eq("id", req.params.id)
     .select()
     .single();
@@ -742,7 +786,9 @@ app.put("/api/orders/:id/status", adminAuth, async (req, res) => {
 app.put("/api/orders/:id/payment", adminAuth, async (req, res) => {
   const { error } = await supabase
     .from("orders")
-    .update({ payment_status: "Paid" })
+    .update({
+      payment_status: "Paid"
+    })
     .eq("id", req.params.id);
 
   if (error) {
@@ -752,7 +798,9 @@ app.put("/api/orders/:id/payment", adminAuth, async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.delete("/api/orders/:id", adminAuth, async (req, res) => {
@@ -766,7 +814,9 @@ app.delete("/api/orders/:id", adminAuth, async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.get("/api/order/:id", async (req, res) => {
@@ -777,7 +827,9 @@ app.get("/api/order/:id", async (req, res) => {
     .single();
 
   if (error || !order) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
   res.json({
@@ -794,7 +846,9 @@ app.put("/api/order/:id/cancel", async (req, res) => {
     .single();
 
   if (!order) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
   if (order.status !== "Pending") {
@@ -806,14 +860,20 @@ app.put("/api/order/:id/cancel", async (req, res) => {
 
   const { error } = await supabase
     .from("orders")
-    .update({ status: "Cancelled" })
+    .update({
+      status: "Cancelled"
+    })
     .eq("id", req.params.id);
 
   if (error) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.get("/api/my-orders/:phone", async (req, res) => {
@@ -830,8 +890,9 @@ app.get("/api/my-orders/:phone", async (req, res) => {
   res.json(data || []);
 });
 
-// ================= INVOICE PDF =================
 app.get("/api/invoice/:id", async (req, res) => {
+  const site = readJSON(siteFile, {});
+
   const { data: order, error } = await supabase
     .from("orders")
     .select("*")
@@ -843,19 +904,14 @@ app.get("/api/invoice/:id", async (req, res) => {
   }
 
   const doc = new PDFDocument();
+  doc.pipe(res);
   res.setHeader("Content-Type", "application/pdf");
   res.setHeader("Content-Disposition", `attachment; filename=invoice-${order.id}.pdf`);
-  doc.pipe(res);
 
   doc.rect(0, 0, 612, 100).fill("#8B0000");
   doc.fillColor("white").fontSize(30).font("Helvetica-Bold").text("RUPA CAFE", 0, 25, { align: "center" });
   doc.fontSize(12).font("Helvetica").text("Premium Dining Experience", 0, 65, { align: "center" });
   doc.fillColor("black");
-
-  const orderType = order.order_type || order.orderType || "Dine In";
-  const paymentMethod = order.payment_method || order.paymentMethod || "Counter";
-  const paymentStatus = order.payment_status || order.paymentStatus || "Pending";
-  const couponDiscount = order.coupon_discount ?? order.couponDiscount ?? 0;
 
   doc.roundedRect(50, 140, 500, 110, 10).stroke("#8B0000");
   doc.fontSize(12).font("Helvetica-Bold").text("CUSTOMER DETAILS", 70, 155);
@@ -864,7 +920,7 @@ app.get("/api/invoice/:id", async (req, res) => {
   doc.text(`Customer : ${order.customer}`, 70, 200);
   doc.text(`Phone : ${order.phone}`, 70, 220);
   doc.text(`Status : ${order.status}`, 320, 180);
-  doc.text(`Order Type : ${orderType}`, 320, 200);
+  doc.text(`Order Type : ${order.orderType || order.order_type || "Dine In"}`, 320, 200);
   doc.text(`Date : ${order.time}`, 320, 220);
 
   let y = 280;
@@ -896,7 +952,7 @@ app.get("/api/invoice/:id", async (req, res) => {
   const discount = subtotal - Number(order.total || 0);
   if (order.coupon) {
     doc.text(`Coupon : ${order.coupon}`, 340, y + 35);
-    doc.text(`Coupon Discount : Rs ${couponDiscount}`, 340, y + 50);
+    doc.text(`Coupon Discount : Rs ${order.couponDiscount || order.coupon_discount || 0}`, 340, y + 50);
   }
 
   y += 20;
@@ -911,6 +967,9 @@ app.get("/api/invoice/:id", async (req, res) => {
   doc.fillColor("black");
 
   y += 130;
+  const paymentMethod = order.paymentMethod || order.payment_method || "Counter";
+  const paymentStatus = order.paymentStatus || order.payment_status || "Pending";
+
   doc.fontSize(12).font("Helvetica");
   doc.text(`Payment Method : ${paymentMethod}`, 50, y);
 
@@ -930,11 +989,14 @@ app.get("/api/invoice/:id", async (req, res) => {
   doc.fontSize(11).fillColor("black").text("Visit Again Soon", { align: "center" });
   doc.text("Rupa Cafe • Deoband • Uttar Pradesh", { align: "center" });
   doc.text("www.rupacafe.in", { align: "center" });
+  if (site && site.invoiceFooter) {
+    doc.text(site.invoiceFooter, { align: "center" });
+  }
 
   doc.end();
 });
 
-// ================= REVIEWS APIs (SUPABASE) =================
+// Reviews APIs
 app.get("/api/reviews", async (req, res) => {
   const { data, error } = await supabase
     .from("reviews")
@@ -960,10 +1022,14 @@ app.post("/api/reviews", async (req, res) => {
 
   const { error } = await supabase.from("reviews").insert(review);
   if (error) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.delete("/api/reviews/:id", adminAuth, async (req, res) => {
@@ -972,19 +1038,25 @@ app.delete("/api/reviews/:id", adminAuth, async (req, res) => {
     .delete()
     .eq("id", Number(req.params.id));
 
-  res.json({ success: !error });
+  res.json({
+    success: !error
+  });
 });
 
 app.put("/api/reviews/:id/approve", adminAuth, async (req, res) => {
   const { error } = await supabase
     .from("reviews")
-    .update({ approved: true })
+    .update({
+      approved: true
+    })
     .eq("id", Number(req.params.id));
 
-  res.json({ success: !error });
+  res.json({
+    success: !error
+  });
 });
 
-// ================= COUPONS APIs (SUPABASE) =================
+// Coupons APIs
 app.get("/api/coupons", async (req, res) => {
   const { data, error } = await supabase.from("coupons").select("*");
   if (error) {
@@ -1009,7 +1081,9 @@ app.post("/api/coupons", adminAuth, async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.delete("/api/coupons/:code", adminAuth, async (req, res) => {
@@ -1018,13 +1092,15 @@ app.delete("/api/coupons/:code", adminAuth, async (req, res) => {
     .delete()
     .eq("code", req.params.code);
 
-  res.json({ success: !error });
+  res.json({
+    success: !error
+  });
 });
 
-// ================= AUTH & OTP (SUPABASE + BCRYPT + BREVO) =================
 app.post("/api/register", async (req, res) => {
   try {
     const { name, phone, email, password } = req.body;
+
     if (!email || !phone || !password) {
       return res.json({
         success: false,
@@ -1046,6 +1122,7 @@ app.post("/api/register", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+
     const { error } = await supabase.from("users").insert({
       name,
       phone,
@@ -1060,7 +1137,9 @@ app.post("/api/register", async (req, res) => {
       });
     }
 
-    res.json({ success: true });
+    res.json({
+      success: true
+    });
   } catch (err) {
     console.log(err);
     res.json({
@@ -1094,6 +1173,7 @@ app.post("/api/login", loginLimiter, async (req, res) => {
     }
 
     delete user.password;
+
     res.json({
       success: true,
       user
@@ -1124,56 +1204,6 @@ app.post("/api/admin-login", (req, res) => {
   });
 });
 
-app.post("/api/send-otp", async (req, res) => {
-  try {
-    const { data: user } = await supabase
-      .from("users")
-      .select("*")
-      .eq("email", req.body.email)
-      .single();
-
-    if (!user) {
-      return res.json({
-        success: false,
-        message: "Email not found"
-      });
-    }
-
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    otpStore[req.body.email] = otp;
-
-    const api = new SibApiV3Sdk.TransactionalEmailsApi();
-    await api.sendTransacEmail({
-      sender: { email: senderEmail },
-      to: [{ email: req.body.email }],
-      subject: "Rupa Cafe Password Reset OTP",
-      htmlContent: `<h2>Your OTP is ${otp}</h2><p>Valid for 10 minutes.</p>`
-    });
-
-    res.json({ success: true });
-  } catch (err) {
-    console.log(err);
-    res.json({ success: false });
-  }
-});
-
-app.post("/api/verify-otp", (req, res) => {
-  const email = (req.body.email || "").trim();
-  const enteredOtp = (req.body.otp || "").trim();
-  const storedOtp = String(otpStore[email] || "").trim();
-
-  if (!storedOtp || storedOtp !== enteredOtp) {
-    return res.json({
-      success: false,
-      message: "Invalid OTP"
-    });
-  }
-
-  delete otpStore[email];
-  verifiedOtpUsers[email] = true;
-  res.json({ success: true });
-});
-
 app.post("/api/reset-password", async (req, res) => {
   try {
     if (!verifiedOtpUsers[req.body.email]) {
@@ -1184,6 +1214,7 @@ app.post("/api/reset-password", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(req.body.password, 10);
+
     const { data: user } = await supabase
       .from("users")
       .select("*")
@@ -1199,7 +1230,9 @@ app.post("/api/reset-password", async (req, res) => {
 
     const { error } = await supabase
       .from("users")
-      .update({ password: hashedPassword })
+      .update({
+        password: hashedPassword
+      })
       .eq("email", req.body.email);
 
     if (error) {
@@ -1210,7 +1243,9 @@ app.post("/api/reset-password", async (req, res) => {
     }
 
     delete verifiedOtpUsers[req.body.email];
-    res.json({ success: true });
+    res.json({
+      success: true
+    });
   } catch (err) {
     console.log(err);
     res.json({
@@ -1220,7 +1255,6 @@ app.post("/api/reset-password", async (req, res) => {
   }
 });
 
-// ================= FAVORITES & NOTIFICATIONS (SUPABASE) =================
 app.get("/api/favorites/:phone", async (req, res) => {
   try {
     const { data: favorites, error: favError } = await supabase
@@ -1228,13 +1262,21 @@ app.get("/api/favorites/:phone", async (req, res) => {
       .select("*")
       .eq("phone", req.params.phone);
 
-    if (favError) return res.json([]);
+    if (favError) {
+      return res.json([]);
+    }
 
     const { data: menu, error: menuError } = await supabase.from("menu").select("*");
-    if (menuError) return res.json([]);
+
+    if (menuError) {
+      return res.json([]);
+    }
 
     const userFavs = (favorites || [])
-      .map((f) => (menu || []).find((m) => String(m.id) === String(f.item_id)) || null)
+      .map((f) => {
+        const item = (menu || []).find((m) => String(m.id) === String(f.item_id));
+        return item || null;
+      })
       .filter(Boolean);
 
     res.json(userFavs);
@@ -1271,7 +1313,9 @@ app.post("/api/favorites", async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.delete("/api/favorites/:phone/:itemId", async (req, res) => {
@@ -1282,10 +1326,14 @@ app.delete("/api/favorites/:phone/:itemId", async (req, res) => {
     .eq("item_id", req.params.itemId);
 
   if (error) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.get("/api/notifications/:phone", async (req, res) => {
@@ -1310,10 +1358,14 @@ app.delete("/api/notifications/:phone", async (req, res) => {
     .eq("phone", req.params.phone);
 
   if (error) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.post("/api/notifications", adminAuth, async (req, res) => {
@@ -1331,10 +1383,12 @@ app.post("/api/notifications", adminAuth, async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
-// ================= LOYALTY & ANALYTICS (SUPABASE) =================
+// Loyalty Points APIs
 app.get("/api/all-points", adminAuth, async (req, res) => {
   const { data } = await supabase.from("points").select("*");
   res.json(data || []);
@@ -1347,14 +1401,19 @@ app.get("/api/points/:phone", async (req, res) => {
     .eq("phone", req.params.phone)
     .single();
 
-  res.json({ points: user ? user.points : 0 });
+  res.json({
+    points: user ? user.points : 0
+  });
 });
 
-app.put("/api/points/:phone", adminAuth, async (req, res) => {
+app.put("/api/points/:phone", async (req, res) => {
   const newPoints = Number(req.body.points) || 0;
+
   const { error } = await supabase
     .from("points")
-    .update({ points: newPoints })
+    .update({
+      points: newPoints
+    })
     .eq("phone", req.params.phone);
 
   if (error) {
@@ -1364,7 +1423,9 @@ app.put("/api/points/:phone", adminAuth, async (req, res) => {
     });
   }
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
 app.get("/api/loyalty-leaderboard", async (req, res) => {
@@ -1387,18 +1448,31 @@ app.post("/api/redeem-points", async (req, res) => {
     .eq("phone", phone)
     .single();
 
-  if (error || !user || Number(user.points) < usedPoints) {
-    return res.json({ success: false });
+  if (error || !user) {
+    return res.json({
+      success: false
+    });
+  }
+
+  if (Number(user.points) < usedPoints) {
+    return res.json({
+      success: false
+    });
   }
 
   const remaining = Number(user.points) - usedPoints;
+
   const { error: updateError } = await supabase
     .from("points")
-    .update({ points: remaining })
+    .update({
+      points: remaining
+    })
     .eq("phone", phone);
 
   if (updateError) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
   res.json({
@@ -1414,7 +1488,10 @@ app.get("/api/top-customers", adminAuth, async (req, res) => {
     .order("points", { ascending: false })
     .limit(10);
 
-  if (error) return res.json([]);
+  if (error) {
+    return res.json([]);
+  }
+
   res.json(points || []);
 });
 
@@ -1428,6 +1505,7 @@ app.get("/api/dashboard-stats", adminAuth, async (req, res) => {
 
   let topCustomer = "-";
   let maxPoints = 0;
+
   (points || []).forEach((p) => {
     if (p.points > maxPoints) {
       maxPoints = p.points;
@@ -1445,27 +1523,32 @@ app.get("/api/dashboard-stats", adminAuth, async (req, res) => {
 
 app.get("/api/download-report", adminAuth, async (req, res) => {
   const { data: orders } = await supabase.from("orders").select("*");
-  const { data: points } = await supabase.from("points").select("*");
-  const { data: coupons } = await supabase.from("coupons").select("*");
 
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Orders");
   const loyaltySheet = workbook.addWorksheet("Loyalty");
-  const couponSheet = workbook.addWorksheet("Coupons");
-  const summarySheet = workbook.addWorksheet("Summary");
 
   loyaltySheet.columns = [
     { header: "Phone", key: "phone", width: 20 },
     { header: "Points", key: "points", width: 15 }
   ];
-  (points || []).forEach((p) => loyaltySheet.addRow(p));
 
+  const { data: points } = await supabase.from("points").select("*");
+  (points || []).forEach((p) => {
+    loyaltySheet.addRow(p);
+  });
+
+  const couponSheet = workbook.addWorksheet("Coupons");
   couponSheet.columns = [
     { header: "Code", key: "code", width: 20 },
     { header: "Discount", key: "discount", width: 15 }
   ];
-  (coupons || []).forEach((c) => couponSheet.addRow(c));
 
+  readJSON(couponsFile, []).forEach((c) => {
+    couponSheet.addRow(c);
+  });
+
+  const summarySheet = workbook.addWorksheet("Summary");
   summarySheet.addRow(["Total Orders", (orders || []).length]);
   summarySheet.addRow([
     "Revenue",
@@ -1490,8 +1573,8 @@ app.get("/api/download-report", adminAuth, async (req, res) => {
       phone: order.phone,
       total: order.total,
       status: order.status,
-      paymentMethod: order.payment_method || order.paymentMethod || "",
-      paymentStatus: order.payment_status || order.paymentStatus || "",
+      paymentMethod: order.payment_method,
+      paymentStatus: order.payment_status,
       time: order.time
     });
   });
@@ -1508,7 +1591,9 @@ app.get("/api/download-report", adminAuth, async (req, res) => {
 
 app.get("/api/coupon-analytics", adminAuth, async (req, res) => {
   const { data: orders, error } = await supabase.from("orders").select("coupon");
-  if (error) return res.json({});
+  if (error) {
+    return res.json({});
+  }
 
   const usage = {};
   (orders || []).forEach((order) => {
@@ -1520,9 +1605,71 @@ app.get("/api/coupon-analytics", adminAuth, async (req, res) => {
   res.json(usage);
 });
 
-// ================= RAZORPAY (SUPABASE + BREVO) =================
+app.post("/api/send-otp", async (req, res) => {
+  try {
+    const { data: user } = await supabase
+      .from("users")
+      .select("*")
+      .eq("email", req.body.email)
+      .single();
+
+    if (!user) {
+      return res.json({
+        success: false,
+        message: "Email not found"
+      });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    otpStore[req.body.email] = otp;
+    console.log("OTP FOR", req.body.email, ":", otp);
+
+    const api = new SibApiV3Sdk.TransactionalEmailsApi();
+    await api.sendTransacEmail({
+      sender: { email: senderEmail },
+      to: [{ email: req.body.email }],
+      subject: "Rupa Cafe Password Reset OTP",
+      htmlContent: `<h2>Your OTP is ${otp}</h2><p>Valid for 10 minutes.</p>`
+    });
+
+    res.json({
+      success: true
+    });
+  } catch (err) {
+    console.log(err);
+    res.json({
+      success: false
+    });
+  }
+});
+
+app.post("/api/verify-otp", (req, res) => {
+  const email = (req.body.email || "").trim();
+  const enteredOtp = (req.body.otp || "").trim();
+  const storedOtp = String(otpStore[email] || "").trim();
+
+  console.log("EMAIL:", email);
+  console.log("ENTERED:", enteredOtp);
+  console.log("STORED:", storedOtp);
+
+  if (storedOtp !== enteredOtp) {
+    return res.json({
+      success: false,
+      message: "Invalid OTP"
+    });
+  }
+
+  delete otpStore[email];
+  verifiedOtpUsers[email] = true;
+  res.json({
+    success: true
+  });
+});
+
 app.get("/api/razorpay-key", (req, res) => {
-  res.json({ key: process.env.RAZORPAY_KEY_ID });
+  res.json({
+    key: process.env.RAZORPAY_KEY_ID
+  });
 });
 
 app.post("/api/create-razorpay-order", async (req, res) => {
@@ -1537,7 +1684,9 @@ app.post("/api/create-razorpay-order", async (req, res) => {
     res.json(order);
   } catch (err) {
     console.log(err);
-    res.status(500).json({ success: false });
+    res.status(500).json({
+      success: false
+    });
   }
 });
 
@@ -1561,7 +1710,9 @@ app.post("/api/payment-success", async (req, res) => {
     .single();
 
   if (orderError || !order) {
-    return res.json({ success: false });
+    return res.json({
+      success: false
+    });
   }
 
   await supabase
@@ -1571,6 +1722,9 @@ app.post("/api/payment-success", async (req, res) => {
       payment_id: req.body.paymentId
     })
     .eq("id", Number(req.body.orderId));
+
+  order.paymentStatus = "Paid";
+  order.paymentId = req.body.paymentId;
 
   try {
     const api = new SibApiV3Sdk.TransactionalEmailsApi();
@@ -1589,7 +1743,7 @@ app.post("/api/payment-success", async (req, res) => {
           <h2>Payment Successful</h2>
           <p>Order ID: ${order.id}</p>
           <p>Amount: ₹${order.total}</p>
-          <p>Payment ID: ${req.body.paymentId}</p>
+          <p>Payment ID: ${order.paymentId}</p>
           <p>Thank you for ordering from Rupa Cafe ❤️</p>
         `
       });
@@ -1605,18 +1759,23 @@ app.post("/api/payment-success", async (req, res) => {
     time: new Date().toLocaleString()
   });
 
-  res.json({ success: true });
+  res.json({
+    success: true
+  });
 });
 
-// ================= SITEMAP & ERROR HANDLER =================
 app.get("/sitemap.xml", async (req, res) => {
   try {
-    const smStream = new SitemapStream({ hostname: "https://rupacafe.in" });
+    const smStream = new SitemapStream({
+      hostname: "https://rupacafe.in"
+    });
+
     smStream.write({ url: "/", changefreq: "daily", priority: 1.0 });
     smStream.write({ url: "/menu.html", changefreq: "daily", priority: 0.9 });
     smStream.write({ url: "/contact.html", changefreq: "monthly", priority: 0.8 });
     smStream.write({ url: "/about.html", changefreq: "monthly", priority: 0.8 });
     smStream.write({ url: "/gallery.html", changefreq: "weekly", priority: 0.7 });
+
     smStream.end();
 
     const sitemap = await streamToPromise(smStream);
