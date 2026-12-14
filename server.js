@@ -1522,73 +1522,157 @@ app.get("/api/dashboard-stats", adminAuth, async (req, res) => {
 });
 
 app.get("/api/download-report", adminAuth, async (req, res) => {
-  const { data: orders } = await supabase.from("orders").select("*");
+  try {
+    const period = String(req.query.period || "all").toLowerCase();
+    const fromParam = req.query.from ? new Date(req.query.from + "T00:00:00") : null;
+    const toParam = req.query.to ? new Date(req.query.to + "T23:59:59") : null;
 
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("Orders");
-  const loyaltySheet = workbook.addWorksheet("Loyalty");
+    const { data: allOrders } = await supabase
+      .from("orders")
+      .select("*")
+      .order("id", { ascending: false });
 
-  loyaltySheet.columns = [
-    { header: "Phone", key: "phone", width: 20 },
-    { header: "Points", key: "points", width: 15 }
-  ];
+    const now = new Date();
+    let startDate = null;
+    let endDate = now;
+    let periodLabel = "All Time";
 
-  const { data: points } = await supabase.from("points").select("*");
-  (points || []).forEach((p) => {
-    loyaltySheet.addRow(p);
-  });
+    if (period === "today") {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      periodLabel = "Today (" + now.toLocaleDateString("en-IN") + ")";
+    } else if (period === "weekly") {
+      startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      periodLabel = "Last 7 Days (Weekly)";
+    } else if (period === "monthly") {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      periodLabel = "This Month (" + now.toLocaleString("en-IN", { month: "long", year: "numeric" }) + ")";
+    } else if (period === "custom" && fromParam && toParam && !isNaN(fromParam) && !isNaN(toParam)) {
+      startDate = fromParam;
+      endDate = toParam;
+      periodLabel = `${req.query.from} to ${req.query.to}`;
+    }
 
-  const couponSheet = workbook.addWorksheet("Coupons");
-  couponSheet.columns = [
-    { header: "Code", key: "code", width: 20 },
-    { header: "Discount", key: "discount", width: 15 }
-  ];
-
-  readJSON(couponsFile, []).forEach((c) => {
-    couponSheet.addRow(c);
-  });
-
-  const summarySheet = workbook.addWorksheet("Summary");
-  summarySheet.addRow(["Total Orders", (orders || []).length]);
-  summarySheet.addRow([
-    "Revenue",
-    (orders || []).reduce((s, o) => s + Number(o.total || 0), 0)
-  ]);
-
-  sheet.columns = [
-    { header: "Order ID", key: "id", width: 20 },
-    { header: "Customer", key: "customer", width: 25 },
-    { header: "Phone", key: "phone", width: 20 },
-    { header: "Total", key: "total", width: 15 },
-    { header: "Status", key: "status", width: 20 },
-    { header: "Payment Method", key: "paymentMethod", width: 20 },
-    { header: "Payment Status", key: "paymentStatus", width: 20 },
-    { header: "Date", key: "time", width: 30 }
-  ];
-
-  (orders || []).forEach((order) => {
-    sheet.addRow({
-      id: order.id,
-      customer: order.customer,
-      phone: order.phone,
-      total: order.total,
-      status: order.status,
-      paymentMethod: order.payment_method,
-      paymentStatus: order.payment_status,
-      time: order.time
+    const orders = (allOrders || []).filter((order) => {
+      if (!startDate) return true;
+      const ts = Number(order.id);
+      const orderDate = !isNaN(ts) && ts > 1000000000000 ? new Date(ts) : new Date(order.time);
+      if (isNaN(orderDate.getTime())) return true;
+      return orderDate >= startDate && orderDate <= endDate;
     });
-  });
 
-  res.setHeader(
-    "Content-Type",
-    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-  );
-  res.setHeader("Content-Disposition", 'attachment; filename="sales-report.xlsx"');
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "Rupa Cafe Admin";
+    workbook.created = new Date();
 
-  await workbook.xlsx.write(res);
-  res.end();
+    // 1. Summary Sheet
+    const summarySheet = workbook.addWorksheet("Summary");
+    const validOrders = orders.filter((o) => o.status !== "Cancelled");
+    const totalRev = validOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const paidOrders = validOrders.filter((o) => (o.payment_status || o.paymentStatus) === "Paid");
+    const paidRev = paidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+    const pendingRev = totalRev - paidRev;
+
+    summarySheet.columns = [
+      { header: "Metric", key: "metric", width: 28 },
+      { header: "Value", key: "value", width: 32 }
+    ];
+    summarySheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    summarySheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD71920" } };
+
+    summarySheet.addRow({ metric: "Report Period", value: periodLabel });
+    summarySheet.addRow({ metric: "Generated On", value: new Date().toLocaleString("en-IN") });
+    summarySheet.addRow({ metric: "Total Orders", value: orders.length });
+    summarySheet.addRow({ metric: "Completed / Active Orders", value: validOrders.length });
+    summarySheet.addRow({ metric: "Cancelled Orders", value: orders.length - validOrders.length });
+    summarySheet.addRow({ metric: "Paid Orders", value: paidOrders.length });
+    summarySheet.addRow({ metric: "Total Revenue (INR)", value: totalRev });
+    summarySheet.addRow({ metric: "Collected Revenue (INR)", value: paidRev });
+    summarySheet.addRow({ metric: "Pending / Counter Revenue (INR)", value: pendingRev });
+
+    // 2. Orders Sheet
+    const sheet = workbook.addWorksheet("Orders");
+    sheet.columns = [
+      { header: "Order ID", key: "id", width: 18 },
+      { header: "Customer", key: "customer", width: 22 },
+      { header: "Phone", key: "phone", width: 16 },
+      { header: "Order Type", key: "orderType", width: 14 },
+      { header: "Items", key: "items", width: 36 },
+      { header: "Total (₹)", key: "total", width: 14 },
+      { header: "Coupon", key: "coupon", width: 14 },
+      { header: "Status", key: "status", width: 15 },
+      { header: "Payment Method", key: "paymentMethod", width: 18 },
+      { header: "Payment Status", key: "paymentStatus", width: 18 },
+      { header: "Date & Time", key: "time", width: 24 }
+    ];
+    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F242D" } };
+
+    orders.forEach((order) => {
+      const itemsText = Array.isArray(order.items)
+        ? order.items.map((i) => `${i.name} x${i.qty || 1}`).join(", ")
+        : "";
+      sheet.addRow({
+        id: order.id,
+        customer: order.customer || "Walk-in",
+        phone: order.phone || "-",
+        orderType: String(order.order_type || order.orderType || "dinein").toUpperCase(),
+        items: itemsText,
+        total: Number(order.total || 0),
+        coupon: order.coupon || "-",
+        status: order.status || "Pending",
+        paymentMethod: order.payment_method || order.paymentMethod || "-",
+        paymentStatus: order.payment_status || order.paymentStatus || "Pending",
+        time: order.time || ""
+      });
+    });
+
+    // 3. Loyalty Sheet
+    const loyaltySheet = workbook.addWorksheet("Loyalty");
+    loyaltySheet.columns = [
+      { header: "Phone", key: "phone", width: 20 },
+      { header: "Points", key: "points", width: 15 }
+    ];
+    loyaltySheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    loyaltySheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF15803D" } };
+
+    const { data: points } = await supabase.from("points").select("*");
+    (points || []).forEach((p) => {
+      loyaltySheet.addRow({ phone: p.phone, points: p.points });
+    });
+
+    // 4. Coupons Sheet
+    const couponSheet = workbook.addWorksheet("Coupons");
+    couponSheet.columns = [
+      { header: "Code", key: "code", width: 18 },
+      { header: "Discount (%)", key: "discount", width: 15 },
+      { header: "Active", key: "active", width: 12 }
+    ];
+    couponSheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    couponSheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFB45309" } };
+
+    const { data: dbCoupons } = await supabase.from("coupons").select("*");
+    const couponList = dbCoupons && dbCoupons.length ? dbCoupons : readJSON(couponsFile, []);
+    couponList.forEach((c) => {
+      couponSheet.addRow({ code: c.code, discount: c.discount, active: c.active ? "Yes" : "No" });
+    });
+
+    const safeFilePeriod = period === "custom" ? `${req.query.from}-to-${req.query.to}` : period;
+    res.setHeader(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="rupa-cafe-${safeFilePeriod}-report.xlsx"`
+    );
+
+    await workbook.xlsx.write(res);
+    res.end();
+  } catch (err) {
+    console.error("Report Generation Error:", err);
+    res.status(500).json({ success: false, message: "Failed to generate Excel report" });
+  }
 });
-
 app.get("/api/coupon-analytics", adminAuth, async (req, res) => {
   const { data: orders, error } = await supabase.from("orders").select("coupon");
   if (error) {
