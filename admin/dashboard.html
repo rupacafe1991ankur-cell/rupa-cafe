@@ -1,45 +1,16 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard</title>
+  <title>Admin Dashboard • Rupa Cafe</title>
   <link rel="stylesheet" href="/admin/css/style.css">
-  <style>
-    .toolbar {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      align-items: center;
-      background: #ffffff;
-      border: 1px solid #e6e2d8;
-      border-radius: 16px;
-      padding: 16px 20px;
-      margin-bottom: 24px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-    }
-    .status-pill {
-      display: inline-block;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 700;
-    }
-    .status-on {
-      background: #dcfce7;
-      color: #15803d;
-    }
-    .status-off {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
-  </style>
 </head>
 <body>
   <div class="admin-layout">
     <aside class="sidebar">
-      <h2>Rupa Cafe Admin Panel</h2>
-      <a href="/admin/dashboard.html">📊 Dashboard</a>
+      <h2>Rupa Cafe Admin</h2>
+      <a href="/admin/dashboard.html" class="active">📊 Dashboard</a>
       <a href="/admin/menu.html">🍽️ Food Items</a>
       <a href="/admin/orders.html">📦 Customer Orders</a>
       <a href="/admin/reviews.html">⭐ Customer Reviews</a>
@@ -52,37 +23,150 @@
     </aside>
 
     <main class="main">
-      <h1>Dashboard <span class="live-badge">Live</span></h1>
+      <div class="page-header">
+        <div>
+          <h1>Dashboard <span class="live-badge">Live</span></h1>
+          <p class="page-subtitle" id="todayDateText">Real-time cafe operations, orders & revenue overview</p>
+        </div>
+        <div class="toolbar-group">
+          <span id="storeStatusText"></span>
+          <span id="deliveryStatusText"></span>
+        </div>
+      </div>
 
       <div class="toolbar">
-        <button type="button" id="storeToggleBtn" class="btn" onclick="toggleStoreStatus()">Loading...</button>
-        <button type="button" id="deliveryToggleBtn" class="btn gray" onclick="toggleDeliveryStatus()">Loading...</button>
-        <button type="button" class="btn green" onclick="downloadExcelReport()">📥 Download Excel Report</button>
-        <span id="storeStatusText"></span>
-        <span id="deliveryStatusText"></span>
+        <div class="toolbar-group">
+          <button type="button" id="storeToggleBtn" class="btn" onclick="toggleStoreStatus()">Loading...</button>
+          <button type="button" id="deliveryToggleBtn" class="btn gray" onclick="toggleDeliveryStatus()">Loading...</button>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn green" onclick="downloadExcelReport()">📥 Download Excel Report</button>
+        </div>
       </div>
 
       <div class="stats">
-        <div class="stat"><h2 id="totalOrdersCount">0</h2><p>Total Orders</p></div>
-        <div class="stat"><h2 id="paidOrdersCount">0</h2><p>Paid Orders</p></div>
-        <div class="stat"><h2 id="counterOrdersCount">0</h2><p>Counter / COD Orders</p></div>
-        <div class="stat"><h2 id="pendingPaymentsCount">0</h2><p>Pending Payments</p></div>
-        <div class="stat"><h2 id="totalRevenue">₹0</h2><p>Total Revenue</p></div>
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon">📦</span>
+          </div>
+          <h2 id="totalOrdersCount">0</h2>
+          <p>Total Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dcfce7;">✅</span>
+          </div>
+          <h2 id="paidOrdersCount">0</h2>
+          <p>Paid Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#fef3c7;">🧾</span>
+          </div>
+          <h2 id="counterOrdersCount">0</h2>
+          <p>Counter / COD Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dbeafe;">⏳</span>
+          </div>
+          <h2 id="pendingPaymentsCount">0</h2>
+          <p>Pending Payments</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dcfce7;">💰</span>
+          </div>
+          <h2 id="totalRevenue">₹0</h2>
+          <p>Total Revenue</p>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>🕒 Recent Orders</h3>
+            <a href="/admin/orders.html" class="panel-link">Manage All Orders →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrdersBody">
+                <tr><td colspan="6" style="text-align:center;color:#667085;">Loading recent orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>🏆 Top Loyalty Customers</h3>
+            <a href="/admin/loyalty.html" class="panel-link">View All →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Phone</th>
+                  <th>Points</th>
+                  <th>Tier</th>
+                </tr>
+              </thead>
+              <tbody id="topLoyaltyBody">
+                <tr><td colspan="3" style="text-align:center;color:#667085;">Loading loyalty data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </main>
   </div>
 
   <script src="/admin/js/admin.js"></script>
   <script>
+    function getTierLabel(pts) {
+      const p = Number(pts || 0);
+      if (p >= 250) return "Gold 🥇";
+      if (p >= 100) return "Silver 🥈";
+      return "Bronze 🥉";
+    }
+
     async function loadDashboard() {
+      const dateEl = document.getElementById("todayDateText");
+      if (dateEl) {
+        dateEl.innerText = new Date().toLocaleDateString("en-IN", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+      }
+
       try {
-        const [ordersRes, site] = await Promise.all([
+        const [ordersRes, pointsRes, site] = await Promise.all([
           fetch("/api/orders", { headers: getAdminHeaders() }),
+          fetch("/api/all-points", { headers: getAdminHeaders() }),
           fetchSiteConfig()
         ]);
 
         const ordersData = ordersRes.ok ? await ordersRes.json() : [];
         const list = Array.isArray(ordersData) ? ordersData : [];
+
+        const pointsData = pointsRes.ok ? await pointsRes.json() : [];
+        const pointsList = Array.isArray(pointsData) ? pointsData : [];
 
         const deliveryEnabled = site.deliveryEnabled !== false;
         const dBtn = document.getElementById("deliveryToggleBtn");
@@ -92,8 +176,8 @@
         }
         if (dText) {
           dText.innerHTML = deliveryEnabled
-            ? "<span class='status-pill status-on'>Delivery ON</span>"
-            : "<span class='status-pill status-off'>Delivery OFF</span>";
+            ? "<span class='status-pill status-on'>● Delivery ON</span>"
+            : "<span class='status-pill status-off'>● Delivery OFF</span>";
         }
 
         const paidOrders = list.filter((o) => (o.paymentStatus || o.payment_status) === "Paid");
@@ -112,7 +196,63 @@
         document.getElementById("paidOrdersCount").innerText = paidOrders.length;
         document.getElementById("counterOrdersCount").innerText = counterOrders.length;
         document.getElementById("pendingPaymentsCount").innerText = pendingPayments.length;
-        document.getElementById("totalRevenue").innerText = "₹" + revenue;
+        document.getElementById("totalRevenue").innerText = "₹" + revenue.toLocaleString("en-IN");
+
+        // Render Recent 5 Orders
+        const recentBody = document.getElementById("recentOrdersBody");
+        if (recentBody) {
+          const recent = list.slice(0, 5);
+          if (recent.length === 0) {
+            recentBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#667085;">No orders yet</td></tr>`;
+          } else {
+            recentBody.innerHTML = recent
+              .map((o) => {
+                const payStatus = o.paymentStatus || o.payment_status || "Pending";
+                const payClass = payStatus === "Paid" ? "badge-paid" : "badge-pending";
+                const statusClass =
+                  o.status === "Cancelled"
+                    ? "badge-cancelled"
+                    : o.status === "Delivered"
+                    ? "badge-paid"
+                    : "badge-pending";
+                const typeLabel = String(o.orderType || o.order_type || "dinein").toUpperCase();
+                return `
+                  <tr>
+                    <td><b>#${String(o.id).slice(-5)}</b></td>
+                    <td>${o.customer || "Walk-in"}<br><small style="color:#667085;">${o.phone || ""}</small></td>
+                    <td>${typeLabel}</td>
+                    <td><b>₹${o.total || 0}</b></td>
+                    <td><span class="badge ${payClass}">${payStatus}</span></td>
+                    <td><span class="badge ${statusClass}">${o.status || "Pending"}</span></td>
+                  </tr>
+                `;
+              })
+              .join("");
+          }
+        }
+
+        // Render Top 5 Loyalty Customers
+        const loyaltyBody = document.getElementById("topLoyaltyBody");
+        if (loyaltyBody) {
+          const topUsers = [...pointsList]
+            .sort((a, b) => Number(b.points || 0) - Number(a.points || 0))
+            .slice(0, 5);
+          if (topUsers.length === 0) {
+            loyaltyBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#667085;">No loyalty members yet</td></tr>`;
+          } else {
+            loyaltyBody.innerHTML = topUsers
+              .map(
+                (u) => `
+                <tr>
+                  <td><b>${u.phone}</b></td>
+                  <td>${u.points || 0} pts</td>
+                  <td>${getTierLabel(u.points)}</td>
+                </tr>
+              `
+              )
+              .join("");
+          }
+        }
       } catch (err) {
         console.error("Dashboard load error:", err);
       }
