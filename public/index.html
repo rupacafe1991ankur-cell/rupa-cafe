@@ -2,306 +2,204 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Rupa Cafe | Best Cafe & Food Ordering in Deoband</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Rupa Cafe - Order delicious food online in Deoband. Fresh coffee, snacks, fast food, dine-in, takeaway and home delivery.">
-  <meta name="keywords" content="Rupa Cafe, Cafe in Deoband, Coffee Shop, Fast Food, Online Food Order, Home Delivery, Restaurant Deoband">
-  <meta name="robots" content="index, follow">
-  <meta name="author" content="Rupa Cafe">
-  <link rel="canonical" href="https://rupacafe.in/">
-  <meta property="og:title" content="Rupa Cafe">
-  <meta property="og:description" content="Fresh Coffee • Delicious Food • Memorable Moments">
-  <meta property="og:url" content="https://rupacafe.in">
-  <meta property="og:type" content="website">
-  <meta property="og:image" content="https://rupacafe.in/images/logo.png">
+  <title>Rupa Cafe • Fresh Coffee, Delicious Food & Memorable Moments</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <div id="storeClosedOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:999999;justify-content:center;align-items:center;flex-direction:column;color:white;text-align:center;">
-    <h1 style="font-size:50px;">🚫 Store Closed</h1>
-    <h2>Come Back Tomorrow</h2>
-  </div>
+  <!-- Top Header -->
+  <header class="site-header">
+    <div class="nav-top">
+      <div class="header-modes">
+        <a href="/" class="brand-logo">Rupa Cafe ☕</a>
+        <span id="deliveryStatusBadge" class="mode-pill mode-delivery-off">🛵 DELIVERY OFF</span>
+        <a href="/menu.html?type=dinein" class="mode-pill mode-dinein">🍽️ Dine In</a>
+      </div>
 
-  <header class="header">
-    <div class="logo" id="siteName">
-      <img src="/images/rupa-neon-logo.png" alt="Rupa Cafe" class="neon-logo">
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="/login.html" id="navLoginLink">Login</a>
+        <a href="/account.html" id="navAccountLink">My Account</a>
+        <button type="button" id="navLogoutBtn" onclick="handleUserLogout()">Logout</button>
+        <a href="/">Home</a>
+        <a href="/menu.html">Menu</a>
+        <a href="/cart.html">Cart <span class="nav-cart-badge" id="cartCountBadge">0</span></a>
+        <a href="/track.html">Track Order</a>
+        <a href="/contact.html">Contact</a>
+      </nav>
     </div>
-    <a id="deliveryBtn" href="javascript:void(0)" class="delivery-pill" onclick="goDelivery()">🛵 DELIVERY</a>
-    <div class="menu-toggle" onclick="toggleMenu()">☰</div>
-    <button type="button" class="dinein-btn" onclick="goDineIn()">🍽 Dine In</button>
-    <nav class="nav">
-      <a href="/login.html">Login</a>
-      <a href="/account.html">My Account</a>
-      <a href="#" onclick="logoutUser()">Logout</a>
-      <a href="/">Home</a>
-      <a href="#menu">Menu</a>
-      <a href="#cart">Cart</a>
-      <a href="#track">Track Order</a>
-      <a href="#contact">Contact</a>
-    </nav>
   </header>
 
-  <section class="hero" id="heroSlider">
-    <div class="hero-overlay">
-      <h1 id="sliderTitle">Welcome to Rupa Cafe</h1>
-      <p id="sliderText">Fresh Coffee • Delicious Food • Memorable Moments</p>
-      <a href="#menu" class="hero-btn">Explore Menu</a>
-    </div>
-  </section>
-
-  <section class="section center">
-    <h1 id="heroTitle">Fresh Food. Warm Hearts. Unforgettable Taste</h1>
-    <p id="heroText">Snacks, Indian, Continental, Chinese</p>
-    <button type="button" class="btn" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">View Menu</button>
-  </section>
-
-  <section class="section">
-    <div id="featuredCoupon" class="featured-offer">🔥 Loading Offer...</div>
-  </section>
-
-  <section class="section reveal">
-    <h2 class="center">🔥 Best Sellers</h2>
-    <div id="bestSellerList" class="menu-grid"></div>
-  </section>
-
-  <section class="section">
-    <h2 class="center">📈 Rupa Cafe In Numbers</h2>
-    <div class="stats">
-      <div class="stat"><h2>120000+</h2><p>Orders Served</p></div>
-      <div class="stat"><h2>4.9⭐</h2><p>Customer Rating</p></div>
-      <div class="stat"><h2>50+</h2><p>Menu Items</p></div>
-      <div class="stat"><h2>35+ Years</h2><p>Experience</p></div>
-    </div>
-  </section>
-
-  <section class="section center">
-    <div class="special-offer-banner">
-      <h2>🔥 TODAY'S SPECIAL OFFER 🔥</h2>
-      <p id="offerText">Buy 1 Get 1 Free</p>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2 class="center">🎁 Today's Deals</h2>
-    <div id="couponDeals" class="menu-grid">Loading...</div>
-  </section>
-
-  <section class="section">
-    <h2 class="center">Why Choose Us?</h2>
-    <div class="stats">
-      <div class="stat"><h2>☕</h2><p>Fresh Ingredients</p></div>
-      <div class="stat"><h2>⚡</h2><p>Fast Service</p></div>
-      <div class="stat"><h2>🎁</h2><p>Loyalty Rewards</p></div>
-      <div class="stat"><h2>❤️</h2><p>Loved By Customers</p></div>
-    </div>
-  </section>
-
-  <section id="menu" class="section reveal">
-    <h2 class="center">Our Menu</h2>
-    <div style="text-align:center;margin:20px 0;">
-      <input type="text" id="searchFood" placeholder="🔍 Search food..." style="padding:12px;width:300px;max-width:90%;border-radius:8px;border:1px solid #ccc;">
-    </div>
-    <div style="text-align:center;margin-bottom:15px;">
-      <button type="button" id="filterToggleBtn" class="btn" style="padding:12px 25px;font-size:16px;">🔽 Categories</button>
-    </div>
-    <div id="categoryFiltersWrapper" style="display:none;text-align:center;margin-bottom:20px;">
-      <div id="categoryFilters"></div>
-    </div>
-    <div id="menuList" class="menu-grid"></div>
-  </section>
-
-  <section id="cart" class="section">
-    <h2>Your Cart</h2>
-    <div class="cart-box">
-      <div id="cartItems">Cart Empty</div>
-      <h2 class="bill-heading">🧾 Bill Summary</h2>
-      <div class="bill-summary">
-        <div class="bill-row"><span>Subtotal</span><span>₹<span id="subtotal">0</span></span></div>
-        <div class="bill-row"><span>Coupon Discount</span><span>- ₹<span id="discountAmount">0</span></span></div>
-        <div class="bill-row" id="pointsRow"><span>Loyalty Discount</span><span>- ₹<span id="summaryPointsDiscount">0</span></span></div>
-        <div class="bill-row" id="summaryDeliveryRow"><span>Delivery Charge</span><span>₹<span id="summaryDelivery">0</span></span></div>
-        <div class="bill-total"><span>Grand Total</span><span>₹<span id="total">0</span></span></div>
+  <!-- Hero Section -->
+  <section class="hero-section" id="heroSection">
+    <div class="hero-slide" id="heroSlide">
+      <img
+        id="heroSlideImg"
+        src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80"
+        alt="Rupa Cafe"
+      >
+      <div class="hero-overlay">
+        <h1 class="hero-title" id="heroTitle">Welcome to Rupa Cafe</h1>
+        <p class="hero-subtitle" id="heroSubtitle">Fresh Coffee • Delicious Food • Memorable Moments</p>
+        <a href="/menu.html" class="hero-cta" id="heroCtaBtn">Explore Menu →</a>
       </div>
-
-      <input id="couponCode" placeholder="Coupon Code (WELCOME10)">
-      <button class="btn" type="button" onclick="applyCoupon()">Apply Coupon</button>
-      <button class="btn gray" type="button" onclick="openCouponPopup()">🎟 View All Coupons</button>
-      <p id="discountText">Discount ₹0</p>
-      <p id="deliveryETA">🛵 Delivery Available Within 2 KM • 30-40 Minutes</p>
-
-      <div id="tableBox">
-        <input id="tableNumber" placeholder="Table Number">
-      </div>
-      <input id="customer" placeholder="Customer Name">
-      <input id="phone" placeholder="Phone Number">
-      <p>🏆 Loyalty Points: <span id="userPoints">0</span></p>
-      <button class="btn" type="button" onclick="redeemPoints()">Redeem Points</button>
-      <p id="pointsDiscount">Points Discount ₹0</p>
-
-      <textarea id="address" placeholder="Address"></textarea>
-      <select id="orderType">
-        <option value="dinein">Dine In</option>
-        <option value="takeaway">Take Away</option>
-        <option value="delivery" id="deliveryOption">Home Delivery</option>
-      </select>
-
-      <div style="margin-top:15px;">
-        <label><b>Payment Method</b></label>
-        <select id="paymentMethod" style="width:100%;padding:12px;margin-top:8px;">
-          <option value="online">Pay Online</option>
-          <option value="counter">Pay At Counter</option>
-        </select>
-      </div>
-
-      <div id="deliveryBox" style="display:none;">
-        <input type="text" id="landmark" placeholder="Landmark">
-        <button type="button" class="btn" onclick="getLocation()">📍 Use Current Location</button>
-        <div style="position:relative;">
-          <input type="text" id="manualLocation" placeholder="Search Delivery Address">
-          <div id="locationSuggestions" class="location-suggestions"></div>
-        </div>
-        <input type="hidden" id="latitude">
-        <input type="hidden" id="longitude">
-        <div id="mapLink"></div>
-        <h4>Delivery Charge ₹<span id="deliveryCharge">0</span></h4>
-      </div>
-
-      <button type="button" class="btn" onclick="placeOrder()">Place Order</button>
-      <a id="whatsappOrder" class="btn green" target="_blank" rel="noopener" style="display:none;margin-top:10px;">Send Order on WhatsApp</a>
     </div>
   </section>
 
-  <section id="track" class="section">
-    <h2>Track Order</h2>
-    <input id="trackId" placeholder="Enter Order ID">
-    <button id="trackBtn" class="btn" type="button">Track Order</button>
-    <div id="trackResult"></div>
-  </section>
-
-  <section class="section reveal">
-    <h2 class="center">⭐ Customer Reviews</h2>
-    <div id="reviewsList" class="reviews"></div>
-  </section>
-
-  <section class="section">
-    <h2 class="center">⭐ Rate Us</h2>
-    <div class="cart-box">
-      <input id="reviewName" placeholder="Your Name">
-      <select id="reviewRating">
-        <option>⭐⭐⭐⭐⭐</option>
-        <option>⭐⭐⭐⭐</option>
-        <option>⭐⭐⭐</option>
-        <option>⭐⭐</option>
-        <option>⭐</option>
-      </select>
-      <textarea id="reviewText" placeholder="Write Review"></textarea>
-      <button type="button" class="btn" onclick="submitReview()">Submit Review</button>
-    </div>
-  </section>
-
-  <section id="contact" class="section center reveal">
-    <h2>Contact Us</h2>
-    <p id="contactText">Main Market</p>
-  </section>
-
-  <footer class="footer" id="copyrightText">© 2026 Rupa Cafe. All Rights Reserved.</footer>
-
-  <div id="couponPopup" class="popup">
-    <div class="popup-box">
-      <h2>🎟 Available Coupons</h2>
-      <div id="couponPopupList">Loading...</div>
-      <button type="button" class="btn" onclick="closeCouponPopup()">Close</button>
-    </div>
+  <!-- Floating Quick Action Buttons (Aligned Cleanly on Right) -->
+  <div class="floating-actions" aria-label="Quick Actions">
+    <a href="https://instagram.com" target="_blank" rel="noopener" class="float-icon-btn float-ig" title="Instagram">📷</a>
+    <a href="https://facebook.com" target="_blank" rel="noopener" class="float-icon-btn float-fb" title="Facebook">f</a>
+    <a href="https://wa.me/919999999999" target="_blank" rel="noopener" class="float-wa">💬 Chat on WhatsApp</a>
+    <a href="/menu.html" class="float-order">🍽️ Order Now</a>
   </div>
 
-  <div id="popup" class="popup">
-    <div class="popup-box">
-      <button type="button" class="popup-back-btn" onclick="closePopup()">← Back to Menu</button>
-      <div class="popup-top">
-        <div class="popup-image">
-          <img id="popupImg" class="food-img" alt="">
+  <!-- Featured Menu & Cafe Highlights -->
+  <main class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Chef's Specials & Popular Picks</h2>
+        <p class="section-subtitle">Handcrafted beverages, hot snacks, and family favorites fresh from our kitchen</p>
+      </div>
+      <a href="/menu.html" class="btn-primary">View Full Menu →</a>
+    </div>
+
+    <div class="menu-grid" id="featuredMenuGrid">
+      <p style="color:#5f6675;">Loading delicious items...</p>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <div class="brand-logo" style="margin-bottom:12px;">Rupa Cafe ☕</div>
+        <p style="margin:0;color:#b8becb;font-size:13.5px;">
+          Fresh Coffee • Delicious Food • Memorable Moments. Serving Deoband with warmth and quality.
+        </p>
+      </div>
+      <div>
+        <h4 style="margin:0 0 10px;color:#fff;">Quick Links</h4>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+          <a href="/menu.html">Full Menu</a>
+          <a href="/track.html">Track Your Order</a>
+          <a href="/account.html">Loyalty & Account</a>
+          <a href="/contact.html">Contact Us</a>
         </div>
-        <div class="popup-info">
-          <h2 id="popupName"></h2>
-          <div style="margin-bottom:10px;">
-            <span style="background:#16a34a;color:white;padding:6px 12px;border-radius:20px;font-size:14px;">⭐ 4.8 Rating</span>
-          </div>
-          <span id="popupCategory"></span>
-          <p id="popupDesc"></p>
-          <div class="popup-price-row">
-            <h2 id="popupPrice"></h2>
-            <div id="popupQtyBox">
-              <button type="button" id="popupBtn" class="btn" onclick="addSelected()">ADD</button>
-            </div>
-          </div>
-          <p id="popupStatus"></p>
-          <hr style="margin:40px 0;">
-          <h3>🤖 Recommended For You</h3>
-          <div id="recommendations" class="menu-grid"></div>
+      </div>
+      <div>
+        <h4 style="margin:0 0 10px;color:#fff;">Admin & Policies</h4>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
+          <a href="/admin/login.html">Admin Panel Login</a>
+          <a href="/sitemap.xml">Sitemap</a>
         </div>
       </div>
     </div>
-  </div>
+    <div class="footer-bottom">
+      <span>© <span id="footerYear">2026</span> Rupa Cafe. All rights reserved.</span>
+      <span>Crafted for Dine-In, Takeaway & Delivery</span>
+    </div>
+  </footer>
 
-  <a href="#cart" class="order-float">🍔 Order Now</a>
-  <button type="button" id="socialToggleBtn" class="social-toggle-btn">❯</button>
-
-  <div class="social-floating" id="socialFloating">
-    <a id="instagramLink" target="_blank" rel="noopener">
-      <img src="https://cdn-icons-png.flaticon.com/512/2111/2111463.png" class="social-icon" alt="Instagram">
-    </a>
-    <a id="facebookLink" target="_blank" rel="noopener">
-      <img src="https://cdn-icons-png.flaticon.com/512/733/733547.png" class="social-icon" alt="Facebook">
-    </a>
-  </div>
-
-  <a id="floatingWhatsapp" href="#" target="_blank" rel="noopener" class="whatsapp-float">
-    <img src="https://cdn-icons-png.flaticon.com/512/220/220236.png" width="22" alt="WhatsApp">
-    <span>Chat on WhatsApp</span>
-  </a>
-
-  <script src="/js/app.js"></script>
   <script>
-    fetch("/api/site")
-      .then(r => r.json())
-      .then(site => {
-        if (site.deliveryEnabled === false) {
-          const option = document.getElementById("deliveryOption");
-          if (option) {
-            option.disabled = true;
-            option.innerText = "🚫 Home Delivery Unavailable";
-          }
-          const deliveryBtn = document.getElementById("deliveryBtn");
-          if (deliveryBtn) {
-            deliveryBtn.style.background = "#888";
-            deliveryBtn.style.cursor = "not-allowed";
-            deliveryBtn.style.opacity = "0.6";
-            deliveryBtn.innerHTML = "🚫 DELIVERY OFF";
-            deliveryBtn.onclick = function (e) {
-              e.preventDefault();
-              alert("Home Delivery is currently unavailable");
-            };
+    document.getElementById("footerYear").textContent = new Date().getFullYear();
+
+    function updateCartBadge() {
+      try {
+        const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+        const count = Array.isArray(cart)
+          ? cart.reduce((sum, item) => sum + Number(item.qty || 1), 0)
+          : 0;
+        const badge = document.getElementById("cartCountBadge");
+        if (badge) badge.textContent = count;
+      } catch (_) {}
+    }
+
+    function handleUserLogout() {
+      localStorage.removeItem("user");
+      localStorage.removeItem("userPhone");
+      location.reload();
+    }
+
+    async function initHomePage() {
+      updateCartBadge();
+
+      try {
+        const site = await fetch("/api/site").then((r) => (r.ok ? r.json() : {}));
+        const badge = document.getElementById("deliveryStatusBadge");
+        if (badge) {
+          const isDeliveryOn = site && site.deliveryEnabled !== false;
+          badge.textContent = isDeliveryOn ? "🛵 DELIVERY ON" : "🛵 DELIVERY OFF";
+          badge.className = "mode-pill " + (isDeliveryOn ? "mode-delivery-on" : "mode-delivery-off");
+        }
+      } catch (_) {}
+
+      try {
+        const slidesRes = await fetch("/api/hero-slides").then((r) => (r.ok ? r.json() : null));
+        const slides = slidesRes && slidesRes.success && Array.isArray(slidesRes.data) ? slidesRes.data : [];
+        if (slides.length > 0) {
+          let idx = 0;
+          const applySlide = (s) => {
+            if (!s) return;
+            const imgEl = document.getElementById("heroSlideImg");
+            const titleEl = document.getElementById("heroTitle");
+            const subEl = document.getElementById("heroSubtitle");
+            const ctaEl = document.getElementById("heroCtaBtn");
+            if (imgEl && s.image) imgEl.src = s.image;
+            if (titleEl && s.title) titleEl.textContent = s.title;
+            if (subEl && s.subtitle) subEl.textContent = s.subtitle;
+            if (ctaEl) {
+              if (s.button_text) ctaEl.textContent = s.button_text;
+              if (s.button_link) ctaEl.href = s.button_link;
+            }
+          };
+          applySlide(slides[0]);
+          if (slides.length > 1) {
+            setInterval(() => {
+              idx = (idx + 1) % slides.length;
+              applySlide(slides[idx]);
+            }, 5000);
           }
         }
-      });
+      } catch (_) {}
 
-    window.addEventListener("load", function () {
-      if (window.location.hash === "#track") {
-        const trackSection = document.getElementById("track");
-        if (trackSection) {
-          trackSection.scrollIntoView({ behavior: "smooth" });
+      try {
+        const menu = await fetch("/api/menu").then((r) => (r.ok ? r.json() : []));
+        const grid = document.getElementById("featuredMenuGrid");
+        if (grid && Array.isArray(menu)) {
+          const available = menu.filter((m) => m.available !== false);
+          const featured = available.filter((m) => m.popular || m.best_seller || m.bestSeller);
+          const itemsToShow = (featured.length ? featured : available).slice(0, 8);
+
+          if (!itemsToShow.length) {
+            grid.innerHTML = `<p style="color:#5f6675;">Menu items will appear here soon.</p>`;
+          } else {
+            grid.innerHTML = itemsToShow
+              .map(
+                (item) => `
+              <article class="menu-card">
+                <img
+                  src="${item.image || "https://placehold.co/400x240?text=Rupa+Cafe"}"
+                  alt="${item.name}"
+                  onerror="this.src='https://placehold.co/400x240?text=Rupa+Cafe'"
+                >
+                <div class="menu-card-body">
+                  <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">${item.name}</h3>
+                  <p style="margin:0 0 12px;color:#5f6675;font-size:13.5px;">${item.description || item.desc || item.category || ""}</p>
+                  <div class="menu-card-footer">
+                    <span style="font-size:18px;font-weight:800;color:#15803d;">₹${item.price}</span>
+                    <a href="/menu.html" class="btn-add">Order Now</a>
+                  </div>
+                </div>
+              </article>
+            `
+              )
+              .join("");
+          }
         }
-      }
-    });
-  </script>
+      } catch (_) {}
+    }
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-VKK4E5TB3V"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-VKK4E5TB3V');
+    window.addEventListener("load", initHomePage);
   </script>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </body>
 </html>
