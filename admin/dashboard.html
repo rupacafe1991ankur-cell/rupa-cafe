@@ -1,31 +1,63 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard</title>
   <link rel="stylesheet" href="/admin/css/style.css">
+  <style>
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #e6e2d8;
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .status-on {
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .status-off {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+  </style>
 </head>
 <body>
   <div class="admin-layout">
     <aside class="sidebar">
       <h2>Rupa Cafe Admin Panel</h2>
-      <a href="/admin/dashboard.html">Dashboard</a>
-      <a href="/admin/menu.html">Food Items</a>
-      <a href="/admin/orders.html">Customer Orders</a>
-      <a href="/admin/reviews.html">Customer Reviews</a>
-      <a href="/admin/coupons.html">Coupons</a>
-      <a href="/admin/loyalty.html">Loyalty Points</a>
-      <a href="/admin/site.html">Website Settings</a>
-      <a href="/admin/hero.html">Hero Slider Manager</a>
-      <a href="/">View Frontend</a>
-      <a href="#" onclick="logout()">Logout</a>
+      <a href="/admin/dashboard.html">📊 Dashboard</a>
+      <a href="/admin/menu.html">🍽️ Food Items</a>
+      <a href="/admin/orders.html">📦 Customer Orders</a>
+      <a href="/admin/reviews.html">⭐ Customer Reviews</a>
+      <a href="/admin/coupons.html">🎟️ Coupons</a>
+      <a href="/admin/loyalty.html">🏆 Loyalty Points</a>
+      <a href="/admin/site.html">⚙️ Website Settings</a>
+      <a href="/admin/hero.html">🖼️ Hero Slider Manager</a>
+      <a href="/">🌐 View Frontend</a>
+      <a href="#" onclick="logout()">🚪 Logout</a>
     </aside>
 
     <main class="main">
-      <h1>Dashboard</h1>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+      <h1>Dashboard <span class="live-badge">Live</span></h1>
+
+      <div class="toolbar">
         <button type="button" id="storeToggleBtn" class="btn" onclick="toggleStoreStatus()">Loading...</button>
-        <button type="button" id="deliveryToggleBtn" class="btn" onclick="toggleDeliveryStatus()">Loading...</button>
+        <button type="button" id="deliveryToggleBtn" class="btn gray" onclick="toggleDeliveryStatus()">Loading...</button>
+        <button type="button" class="btn green" onclick="downloadExcelReport()">📥 Download Excel Report</button>
         <span id="storeStatusText"></span>
         <span id="deliveryStatusText"></span>
       </div>
@@ -43,47 +75,99 @@
   <script src="/admin/js/admin.js"></script>
   <script>
     async function loadDashboard() {
-      const [orders, site] = await Promise.all([
-        fetch("/api/orders", { headers: getAdminHeaders() }).then(r => r.json()),
-        fetch("/api/site").then(r => r.json())
-      ]);
+      try {
+        const [ordersRes, site] = await Promise.all([
+          fetch("/api/orders", { headers: getAdminHeaders() }),
+          fetchSiteConfig()
+        ]);
 
-      const deliveryEnabled = site.deliveryEnabled !== false;
-      const dBtn = document.getElementById("deliveryToggleBtn");
-      const dText = document.getElementById("deliveryStatusText");
-      if (dBtn) dBtn.innerText = deliveryEnabled ? "🛵 Disable Delivery" : "🛵 Enable Delivery";
-      if (dText) dText.innerHTML = deliveryEnabled ? "<b style='color:green'>Delivery ON</b>" : "<b style='color:red'>Delivery OFF</b>";
+        const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+        const list = Array.isArray(ordersData) ? ordersData : [];
 
-      const list = Array.isArray(orders) ? orders : [];
-      const paidOrders = list.filter(o => (o.paymentStatus || o.payment_status) === "Paid");
-      const counterOrders = list.filter(o => {
-        const method = o.paymentMethod || o.payment_method;
-        return method === "counter" || method === "cod";
-      });
-      const pendingPayments = list.filter(o => (o.paymentStatus || o.payment_status) !== "Paid" && o.status !== "Cancelled");
-      const revenue = list
-        .filter(o => o.status !== "Cancelled")
-        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+        const deliveryEnabled = site.deliveryEnabled !== false;
+        const dBtn = document.getElementById("deliveryToggleBtn");
+        const dText = document.getElementById("deliveryStatusText");
+        if (dBtn) {
+          dBtn.innerText = deliveryEnabled ? "🛵 Disable Delivery" : "🛵 Enable Delivery";
+        }
+        if (dText) {
+          dText.innerHTML = deliveryEnabled
+            ? "<span class='status-pill status-on'>Delivery ON</span>"
+            : "<span class='status-pill status-off'>Delivery OFF</span>";
+        }
 
-      document.getElementById("totalOrdersCount").innerText = list.length;
-      document.getElementById("paidOrdersCount").innerText = paidOrders.length;
-      document.getElementById("counterOrdersCount").innerText = counterOrders.length;
-      document.getElementById("pendingPaymentsCount").innerText = pendingPayments.length;
-      document.getElementById("totalRevenue").innerText = "₹" + revenue;
+        const paidOrders = list.filter((o) => (o.paymentStatus || o.payment_status) === "Paid");
+        const counterOrders = list.filter((o) => {
+          const method = o.paymentMethod || o.payment_method;
+          return method === "counter" || method === "cod";
+        });
+        const pendingPayments = list.filter(
+          (o) => (o.paymentStatus || o.payment_status) !== "Paid" && o.status !== "Cancelled"
+        );
+        const revenue = list
+          .filter((o) => o.status !== "Cancelled")
+          .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+        document.getElementById("totalOrdersCount").innerText = list.length;
+        document.getElementById("paidOrdersCount").innerText = paidOrders.length;
+        document.getElementById("counterOrdersCount").innerText = counterOrders.length;
+        document.getElementById("pendingPaymentsCount").innerText = pendingPayments.length;
+        document.getElementById("totalRevenue").innerText = "₹" + revenue;
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+      }
     }
 
     async function toggleDeliveryStatus() {
-      const site = await fetch("/api/site").then(r => r.json());
-      const nextEnabled = !(site.deliveryEnabled !== false);
-      await fetch("/api/site", {
-        method: "PUT",
-        headers: getAdminHeaders(),
-        body: JSON.stringify({ ...site, deliveryEnabled: nextEnabled })
-      });
-      loadDashboard();
+      const dBtn = document.getElementById("deliveryToggleBtn");
+      try {
+        if (dBtn) dBtn.disabled = true;
+        const site = await fetchSiteConfig();
+        const nextEnabled = !(site.deliveryEnabled !== false);
+        const res = await fetch("/api/site", {
+          method: "PUT",
+          headers: getAdminHeaders(),
+          body: JSON.stringify({ ...site, deliveryEnabled: nextEnabled })
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || result.success === false) {
+          alert(result.message || "Unable to update delivery status");
+          return;
+        }
+        await loadDashboard();
+      } catch (err) {
+        console.error("Toggle delivery error:", err);
+        alert("Network error while updating delivery status");
+      } finally {
+        if (dBtn) dBtn.disabled = false;
+      }
     }
 
-    loadDashboard();
+    async function downloadExcelReport() {
+      try {
+        const res = await fetch("/api/download-report", {
+          headers: { "x-admin-key": getAdminKey() }
+        });
+        if (!res.ok) {
+          alert("Failed to download report");
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "sales-report.xlsx";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Report download error:", err);
+        alert("Error downloading report");
+      }
+    }
+
+    window.addEventListener("load", loadDashboard);
   </script>
 </body>
 </html>
