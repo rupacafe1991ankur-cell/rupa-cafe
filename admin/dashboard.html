@@ -23,31 +23,51 @@
     </aside>
 
     <main class="main">
-      <div class="page-header">
+      <!-- Luxury Hero Header -->
+      <div class="hero-banner">
         <div>
-          <h1>Dashboard <span class="live-badge">Live</span></h1>
+          <h1>Welcome Back, Admin <span class="live-badge">Live</span></h1>
           <p class="page-subtitle" id="todayDateText">Real-time cafe operations, orders & revenue overview</p>
         </div>
         <div class="toolbar-group">
           <span id="storeStatusText"></span>
           <span id="deliveryStatusText"></span>
-        </div>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-group">
           <button type="button" id="storeToggleBtn" class="btn" onclick="toggleStoreStatus()">Loading...</button>
           <button type="button" id="deliveryToggleBtn" class="btn gray" onclick="toggleDeliveryStatus()">Loading...</button>
         </div>
+      </div>
+
+      <!-- Multi-Period Excel Report Studio -->
+      <div class="report-studio">
+        <div class="report-title">
+          <div class="report-badge-icon">📊</div>
+          <div>
+            <h3>Sales & Operations Excel Reports</h3>
+            <p>Download filtered `.xlsx` sheets with Summary, Orders, Loyalty & Coupons</p>
+          </div>
+        </div>
+
         <div class="toolbar-group">
-          <button type="button" class="btn green" onclick="downloadExcelReport()">📥 Download Excel Report</button>
+          <button type="button" class="btn outline" onclick="downloadExcelReport('today', this)">📅 Today</button>
+          <button type="button" class="btn outline" onclick="downloadExcelReport('weekly', this)">📆 Weekly (7 Days)</button>
+          <button type="button" class="btn outline" onclick="downloadExcelReport('monthly', this)">🗓️ Monthly</button>
+          <button type="button" class="btn green" onclick="downloadExcelReport('all', this)">📥 All Time Report</button>
+
+          <div class="custom-date-box">
+            <input type="date" id="reportFromDate" title="From Date">
+            <span style="font-size:12px;color:#667085;font-weight:700;">to</span>
+            <input type="date" id="reportToDate" title="To Date">
+            <button type="button" class="btn small" onclick="downloadCustomReport(this)">Export</button>
+          </div>
         </div>
       </div>
 
+      <!-- 5 KPI Cards in One Clean Row -->
       <div class="stats">
         <div class="stat">
           <div class="stat-top">
             <span class="stat-icon">📦</span>
+            <span class="stat-tag">All Orders</span>
           </div>
           <h2 id="totalOrdersCount">0</h2>
           <p>Total Orders</p>
@@ -56,6 +76,7 @@
         <div class="stat">
           <div class="stat-top">
             <span class="stat-icon" style="background:#dcfce7;">✅</span>
+            <span class="stat-tag" style="color:#15803d;background:#dcfce7;">Settled</span>
           </div>
           <h2 id="paidOrdersCount">0</h2>
           <p>Paid Orders</p>
@@ -64,6 +85,7 @@
         <div class="stat">
           <div class="stat-top">
             <span class="stat-icon" style="background:#fef3c7;">🧾</span>
+            <span class="stat-tag">Desk / COD</span>
           </div>
           <h2 id="counterOrdersCount">0</h2>
           <p>Counter / COD Orders</p>
@@ -72,6 +94,7 @@
         <div class="stat">
           <div class="stat-top">
             <span class="stat-icon" style="background:#dbeafe;">⏳</span>
+            <span class="stat-tag" style="color:#1d4ed8;background:#dbeafe;">Due</span>
           </div>
           <h2 id="pendingPaymentsCount">0</h2>
           <p>Pending Payments</p>
@@ -80,12 +103,14 @@
         <div class="stat">
           <div class="stat-top">
             <span class="stat-icon" style="background:#dcfce7;">💰</span>
+            <span class="stat-tag" style="color:#15803d;background:#dcfce7;">Net Sales</span>
           </div>
           <h2 id="totalRevenue">₹0</h2>
           <p>Total Revenue</p>
         </div>
       </div>
 
+      <!-- Recent Orders + Top Loyalty Customers -->
       <div class="dashboard-grid">
         <div class="panel-card">
           <div class="panel-header">
@@ -147,12 +172,13 @@
     async function loadDashboard() {
       const dateEl = document.getElementById("todayDateText");
       if (dateEl) {
-        dateEl.innerText = new Date().toLocaleDateString("en-IN", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric"
-        });
+        dateEl.innerText =
+          new Date().toLocaleDateString("en-IN", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          }) + " • Real-time cafe operations & sales";
       }
 
       try {
@@ -283,20 +309,29 @@
       }
     }
 
-    async function downloadExcelReport() {
+    async function downloadExcelReport(period = "all", btnEl = null, customQuery = "") {
+      const originalText = btnEl ? btnEl.innerHTML : "";
       try {
-        const res = await fetch("/api/download-report", {
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.innerHTML = "⏳ Preparing...";
+        }
+
+        const query = customQuery || `period=${encodeURIComponent(period)}`;
+        const res = await fetch(`/api/download-report?${query}`, {
           headers: { "x-admin-key": getAdminKey() }
         });
+
         if (!res.ok) {
           alert("Failed to download report");
           return;
         }
+
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "sales-report.xlsx";
+        a.download = `rupa-cafe-${period}-report.xlsx`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -304,7 +339,26 @@
       } catch (err) {
         console.error("Report download error:", err);
         alert("Error downloading report");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalText;
+        }
       }
+    }
+
+    function downloadCustomReport(btnEl) {
+      const from = document.getElementById("reportFromDate").value;
+      const to = document.getElementById("reportToDate").value;
+      if (!from || !to) {
+        alert("Please select both From and To dates.");
+        return;
+      }
+      if (from > to) {
+        alert("From date cannot be after To date.");
+        return;
+      }
+      downloadExcelReport("custom", btnEl, `period=custom&from=${from}&to=${to}`);
     }
 
     window.addEventListener("load", loadDashboard);
