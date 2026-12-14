@@ -45,7 +45,7 @@
     </div>
   </section>
 
-  <!-- Floating Quick Action Buttons (Aligned Cleanly on Right) -->
+  <!-- Floating Quick Action Buttons -->
   <div class="floating-actions" aria-label="Quick Actions">
     <a href="https://instagram.com" target="_blank" rel="noopener" class="float-icon-btn float-ig" title="Instagram">📷</a>
     <a href="https://facebook.com" target="_blank" rel="noopener" class="float-icon-btn float-fb" title="Facebook">f</a>
@@ -53,7 +53,7 @@
     <a href="/menu.html" class="float-order">🍽️ Order Now</a>
   </div>
 
-  <!-- Featured Menu & Cafe Highlights -->
+  <!-- Featured Menu Section -->
   <main class="container">
     <div class="section-header">
       <div>
@@ -81,6 +81,7 @@
         <h4 style="margin:0 0 10px;color:#fff;">Quick Links</h4>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">
           <a href="/menu.html">Full Menu</a>
+          <a href="/cart.html">Cart</a>
           <a href="/track.html">Track Your Order</a>
           <a href="/account.html">Loyalty & Account</a>
           <a href="/contact.html">Contact Us</a>
@@ -103,24 +104,59 @@
   <script>
     document.getElementById("footerYear").textContent = new Date().getFullYear();
 
-    function updateCartBadge() {
+    function getCartItems() {
       try {
-        const cart = JSON.parse(localStorage.getItem("cart") || "[]");
-        const count = Array.isArray(cart)
-          ? cart.reduce((sum, item) => sum + Number(item.qty || 1), 0)
-          : 0;
-        const badge = document.getElementById("cartCountBadge");
-        if (badge) badge.textContent = count;
-      } catch (_) {}
+        const parsed = JSON.parse(localStorage.getItem("cart") || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function updateCartBadge() {
+      const cart = getCartItems();
+      const count = cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
+      const badge = document.getElementById("cartCountBadge");
+      if (badge) badge.textContent = count;
+    }
+
+    function addFeaturedToCart(id, name, price, image) {
+      if (typeof window.addToCart === "function") {
+        window.addToCart({ id, name, price, image, qty: 1 });
+        updateCartBadge();
+        return;
+      }
+      const cart = getCartItems();
+      const existing = cart.find((c) => String(c.id) === String(id));
+      if (existing) {
+        existing.qty = Number(existing.qty || 1) + 1;
+      } else {
+        cart.push({ id, name, price: Number(price), image: image || "", qty: 1 });
+      }
+      localStorage.setItem("cart", JSON.stringify(cart));
+      updateCartBadge();
+      alert(`${name} added to cart`);
+    }
+
+    function syncAuthNav() {
+      const hasUser = Boolean(localStorage.getItem("user") || localStorage.getItem("userPhone"));
+      const loginLink = document.getElementById("navLoginLink");
+      const accountLink = document.getElementById("navAccountLink");
+      const logoutBtn = document.getElementById("navLogoutBtn");
+      if (loginLink) loginLink.style.display = hasUser ? "none" : "inline-flex";
+      if (accountLink) accountLink.style.display = hasUser ? "inline-flex" : "none";
+      if (logoutBtn) logoutBtn.style.display = hasUser ? "inline-flex" : "none";
     }
 
     function handleUserLogout() {
       localStorage.removeItem("user");
       localStorage.removeItem("userPhone");
+      syncAuthNav();
       location.reload();
     }
 
     async function initHomePage() {
+      syncAuthNav();
       updateCartBadge();
 
       try {
@@ -174,25 +210,27 @@
             grid.innerHTML = `<p style="color:#5f6675;">Menu items will appear here soon.</p>`;
           } else {
             grid.innerHTML = itemsToShow
-              .map(
-                (item) => `
-              <article class="menu-card">
-                <img
-                  src="${item.image || "https://placehold.co/400x240?text=Rupa+Cafe"}"
-                  alt="${item.name}"
-                  onerror="this.src='https://placehold.co/400x240?text=Rupa+Cafe'"
-                >
-                <div class="menu-card-body">
-                  <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">${item.name}</h3>
-                  <p style="margin:0 0 12px;color:#5f6675;font-size:13.5px;">${item.description || item.desc || item.category || ""}</p>
-                  <div class="menu-card-footer">
-                    <span style="font-size:18px;font-weight:800;color:#15803d;">₹${item.price}</span>
-                    <a href="/menu.html" class="btn-add">Order Now</a>
-                  </div>
-                </div>
-              </article>
-            `
-              )
+              .map((item) => {
+                const safeName = String(item.name || "").replace(/'/g, "\\'");
+                const safeImg = String(item.image || "").replace(/'/g, "\\'");
+                return `
+                  <article class="menu-card">
+                    <img
+                      src="${item.image || "https://placehold.co/400x240?text=Rupa+Cafe"}"
+                      alt="${item.name}"
+                      onerror="this.src='https://placehold.co/400x240?text=Rupa+Cafe'"
+                    >
+                    <div class="menu-card-body">
+                      <h3 style="margin:0 0 6px;font-size:18px;font-weight:800;">${item.name}</h3>
+                      <p style="margin:0 0 12px;color:#5f6675;font-size:13.5px;">${item.description || item.desc || item.category || ""}</p>
+                      <div class="menu-card-footer">
+                        <span style="font-size:18px;font-weight:800;color:#15803d;">₹${item.price}</span>
+                        <button type="button" class="btn-add" onclick="addFeaturedToCart(${item.id}, '${safeName}', ${Number(item.price || 0)}, '${safeImg}')">Add to Cart</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              })
               .join("");
           }
         }
