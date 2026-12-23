@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Order Success</title>
+  <style>
+    body { font-family: Arial, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin:0; padding:14px; box-sizing:border-box; background: #f7f7f7; }
+    .box { background: white; padding: 26px; text-align:center; overflow-wrap:anywhere; max-width:100%; box-sizing:border-box; border-radius: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.1); }
+    .btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; margin: 10px; background: #d71920; color: #fff; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>🎉 Order Placed Successfully</h1>
+    <h2 id="orderId"></h2>
+    <p id="orderTable" hidden></p>
+    <p>Thank you for ordering from Rupa Cafe ❤️</p>
+    <p><a id="orderChat" hidden target="_blank" rel="noopener">Ask about this order on WhatsApp</a></p>
+    <button type="button" class="btn" onclick="goTrack()">📦 Track Order</button>
+    <button type="button" class="btn" onclick="location.href='/'">🏠 Home</button>
+  </div>
+  <script>
+    const id = localStorage.getItem("lastOrderId");
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("orderTable"));
+      if (id && saved?.id === id && saved.table) {
+        const table = document.getElementById("orderTable");
+        table.textContent = "Dine In · Table " + saved.table;
+        table.hidden = false;
+      }
+    } catch {
+      sessionStorage.removeItem("orderTable");
+    }
+    const chat = sessionStorage.getItem("orderChat");
+    if (id && chat && chat.includes(encodeURIComponent("#" + id))) {
+      document.getElementById("orderChat").href = chat;
+      document.getElementById("orderChat").hidden = false;
+    }
+    document.getElementById("orderId").innerText = id ? "Order #" + id : "";
+    if (!id) document.querySelector("h1").textContent = "No recent order";
+    function goTrack() {
+      location.href = id ? "/order-tracking.html?id=" + encodeURIComponent(id) : "/#trackSection";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>My Account</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="account-page">
+  <div style="padding:20px;">
+    <button type="button" class="btn" onclick="window.location.href='/'">← Back To Home</button>
+  </div>
+
+  <div class="cart-box">
+    <div class="account-hero">
+      <div class="account-avatar">
+        RC
+      </div>
+      <h1>👋 Welcome, <span id="userName"></span></h1>
+      <p id="userPhone"></p>
+      <p id="userEmail"></p>
+      <p>🏆 Loyalty Points: <span id="accountPoints">0</span></p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><h2 id="favoriteCount">0</h2><p>❤️ Favorites</p></div>
+      <div class="stat"><h2 id="orderCount">0</h2><p>📦 Orders</p></div>
+      <div class="stat"><h2 id="notificationCount">0</h2><p>🔔 Notifications</p></div>
+    </div>
+
+    <h2 style="text-align:center">📊 Account Summary</h2>
+    <div class="quick-actions">
+      <button type="button" class="btn" onclick="window.location.href='/#menu'">🍽 Order Food</button>
+      <button type="button" class="btn" onclick="window.location.href='/#trackSection'">📦 Track Order</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><h3>🏆 Member Status</h3><p id="memberTier">Bronze</p></div>
+      <div class="stat"><h3>🎟 Available Coupons</h3><p id="couponCount">0</p></div>
+    </div>
+  </div>
+
+  <h2 style="text-align:center">🕒 Recently Ordered</h2>
+  <div id="recentOrders" class="menu-grid">Loading...</div>
+  <br>
+
+  <h2 style="text-align:center">❤️ My Favorite Foods</h2>
+  <div id="favoriteFoods" class="menu-grid">Loading...</div>
+
+  <h2 style="text-align:center">My Orders</h2>
+  <br>
+  <div id="orderHistory" class="menu-grid">Loading...</div>
+
+  <div style="display:flex;justify-content:center;align-items:center;gap:15px;">
+    <h2>🔔 Notifications</h2>
+    <button type="button" class="btn" onclick="clearNotifications()">🗑 Clear All</button>
+  </div>
+  <div id="notificationList">Loading...</div>
+
+  <div style="text-align:center;margin:30px 0;">
+    <button type="button" class="btn" onclick="logoutUser()">🚪 Logout</button>
+  </div>
+
+  <script src="/js/payment-label.js"></script>
+  <script src="/js/account.js"></script>
+  <script>
+    async function clearNotifications() {
+      const user = JSON.parse(localStorage.getItem("rupaUser") || "null");
+      if (!user) return;
+      if (!confirm("Clear all notifications?")) return;
+
+      const phoneKey = user.phone || user.email;
+      await fetch("/api/notifications/" + encodeURIComponent(phoneKey), { method: "DELETE" });
+      if (typeof loadNotifications === "function") loadNotifications();
+    }
+
+    function downloadInvoice(orderId) {
+      const link = document.createElement("a");
+      link.href = "/api/invoice/" + encodeURIComponent(orderId);
+      link.download = "invoice-" + orderId + ".pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+  </script>
+</body>
+</html>

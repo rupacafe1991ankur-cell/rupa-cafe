@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Track Order</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; }
+    .tracking-box { background: white; padding: 25px; border-radius: 15px; max-width: 700px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,.1); }
+    .tracker { display: flex; justify-content: space-between; margin: 25px 0; gap: 10px; flex-wrap: wrap; }
+    .step { padding: 10px; border-radius: 25px; background: #e5e7eb; font-weight: bold; font-size: 14px; text-align: center; }
+    @media (max-width: 740px) {
+      .tracker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+      .step { padding: 10px 4px; overflow-wrap: anywhere; }
+    }
+    .step.active { background: #16a34a; color: white; }
+    .tracking-box [hidden] { display: none; }
+    .progress { height: 14px; background: #ddd; border-radius: 20px; overflow: hidden; }
+    .progress-bar { height: 100%; background: #16a34a; width: 0; transition: .4s; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/account.html">← My orders</a> · <a href="/">Home</a>
+    <h1>☕ Track Your Order</h1>
+    <p id="trackingMessage" role="status"></p>
+    <div class="tracking-box" id="trackingCard">
+      <h2 id="orderId">Loading...</h2>
+      <p id="tableInfo" hidden></p>
+      <h3 id="status">Loading...</h3>
+      <p id="paymentStatus"></p>
+      <div class="tracker">
+        <div id="stepPending" class="step">Pending</div>
+        <div id="stepAccepted" class="step">Accepted</div>
+        <div id="stepPreparing" class="step">Preparing</div>
+        <div id="stepReady" class="step">Ready</div>
+        <div id="stepDispatch" class="step" hidden>Out For Delivery</div>
+        <div id="stepDelivered" class="step">Delivered</div>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <p id="eta">Loading...</p>
+      <div id="cancelBox"></div>
+    </div>
+  </div>
+
+  <script src="/js/payment-label.js"></script>
+  <script>
+    let trackingRequest = 0;
+    async function loadTracking() {
+      const request = ++trackingRequest;
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      if (!id) {
+        document.getElementById("trackingCard").hidden = true;
+        document.getElementById("trackingMessage").textContent = "Enter your order ID on the home page to start tracking.";
+        return;
+      }
+
+      const message = document.getElementById("trackingMessage");
+      let data;
+      try {
+        const response = await fetch("/api/order/" + encodeURIComponent(id), {cache: "no-store"});
+        if (!response.ok) throw new Error();
+        data = await response.json();
+      } catch {
+        if (request !== trackingRequest) return;
+        message.textContent = "Could not refresh your order. Retrying shortly.";
+        return;
+      }
+      if (request !== trackingRequest) return;
+      if (!data.success || !data.order) {
+        document.getElementById("trackingCard").hidden = true;
+        message.textContent = "Order not found. Check your order ID.";
+        return;
+      }
+      document.getElementById("trackingCard").hidden = false;
+      message.textContent = "";
+
+      const order = data.order;
+      const table = document.getElementById("tableInfo");
+      table.hidden = order.order_type !== "dinein" || !order.table_number;
+      table.textContent = table.hidden ? "" : "Dine In · Table " + order.table_number;
+      const cancelBox = document.getElementById("cancelBox");
+      cancelBox.innerHTML = order.status === "Pending"
+        ? `<button type="button" onclick="cancelOrder('${order.id}')" style="background:#dc2626;color:white;padding:10px 20px;border:none;border-radius:8px;cursor:pointer;margin-top:20px;">❌ Cancel Order</button>`
+        : "";
+
+      document.getElementById("orderId").innerText = "Order #" + order.id;
+      document.getElementById("status").innerText = order.status;
+      document.getElementById("paymentStatus").textContent = "Payment: " + paymentLabel(order);
+      document.querySelector(".tracker").hidden = order.status === "Cancelled";
+      document.querySelector(".progress").hidden = order.status === "Cancelled";
+
+      let progress = 0;
+      let eta = "-";
+      switch (order.status) {
+        case "Pending": progress = 20; eta = "20 Minutes"; break;
+        case "Accepted": progress = 40; eta = "15 Minutes"; break;
+        case "Preparing": progress = 70; eta = "10 Minutes"; break;
+        case "Ready": progress = 90; eta = order.order_type === "delivery" ? "Ready for dispatch" : order.order_type === "takeaway" ? "Ready for pickup" : "Ready to serve"; break;
+        case "Out For Delivery": progress = 95; eta = "On the way"; break;
+        case "Delivered": progress = 100; eta = "Delivered"; break;
+        case "Cancelled": progress = 0; eta = "Order Cancelled"; break;
+      }
+
+      const steps = ["Pending", "Accepted", "Preparing", "Ready", "Delivered"];
+      const delivery = order.order_type === "delivery" || order.status === "Out For Delivery";
+      document.getElementById("stepDispatch").hidden = !delivery;
+      if (delivery) steps.splice(4, 0, "Out For Delivery");
+      const currentIdx = steps.indexOf(order.status);
+      steps.forEach((step, idx) => {
+        const el = document.getElementById(step === "Out For Delivery" ? "stepDispatch" : "step" + step);
+        if (!el) return;
+        el.classList.toggle("active", currentIdx !== -1 && idx <= currentIdx);
+      });
+
+      const bar = document.getElementById("progressBar");
+      bar.style.width = progress + "%";
+      bar.style.background = order.status === "Cancelled" ? "#dc2626" : "#16a34a";
+      document.getElementById("eta").innerText = progress > 0 && progress < 90 ? "Estimated Time: " + eta : eta;
+    }
+
+    async function cancelOrder(id) {
+      if (!confirm("Cancel this order?")) return;
+      const data = await fetch("/api/order/" + encodeURIComponent(id) + "/cancel", { method: "PUT" }).then(r => r.json());
+      if (data.success) {
+        alert("Order Cancelled");
+        loadTracking();
+      } else {
+        alert(data.message || "Unable to cancel");
+      }
+    }
+
+    loadTracking();
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) loadTracking();
+    });
+    setInterval(() => { if (!document.hidden) loadTracking(); }, 10000);
+  </script>
+</body>
+</html>
