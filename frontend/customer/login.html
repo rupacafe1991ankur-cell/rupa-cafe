@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Login - Rupa Cafe</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth-page">
+    <form class="auth-box" onsubmit="event.preventDefault(); runAuth(this, loginUser)">
+      <a class="auth-brand" href="/">Rupa Cafe</a>
+      <h2>Customer Login</h2>
+      <input id="loginEmail" required type="email" placeholder="Email Address">
+      <input id="loginPassword" required type="password" placeholder="Password">
+      <button type="submit" class="btn">Login</button>
+      <p style="text-align:center;">
+        <a href="/forgot-password.html">Forgot Password?</a>
+      </p>
+      <p>Don't have an account? <a href="/register.html">Register</a></p>
+    </form>
+  </div>
+
+  <script src="/js/auth-form.js"></script>
+  <script>
+    async function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!email || !password) {
+        alert("Please enter email and password");
+        return;
+      }
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message || "Login failed");
+        return;
+      }
+
+      if (!data.user.phone) {
+        data.user.phone = data.user.email;
+      }
+
+      localStorage.setItem("rupaUser", JSON.stringify(data.user));
+      alert("Login Successful");
+      const checkout = JSON.parse(sessionStorage.getItem("loginCheckout") || "null");
+      const home = checkout?.qr && checkout.table ? "/?table=" + encodeURIComponent(checkout.table) : "/";
+      window.location.href = home + (sessionStorage.getItem("loginCart") ? "#cartSection" : "");
+    }
+  </script>
+</body>
+</html>

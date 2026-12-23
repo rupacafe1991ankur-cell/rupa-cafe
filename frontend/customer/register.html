@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Register - Rupa Cafe</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="auth-page">
+    <form class="auth-box" onsubmit="event.preventDefault(); runAuth(this, registerUser)">
+      <a class="auth-brand" href="/">Rupa Cafe</a>
+      <h2>Register</h2>
+      <input id="regName" required placeholder="Name">
+      <input id="regPhone" required type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit phone number" placeholder="Phone">
+      <input id="regEmail" required type="email" placeholder="Email">
+      <input id="regPassword" required type="password" placeholder="Password">
+      <button type="submit" class="btn">Register</button>
+      <p><a href="/login.html">Back to login</a></p>
+    </form>
+  </div>
+
+  <script src="/js/auth-form.js"></script>
+  <script>
+    async function registerUser() {
+      const name = document.getElementById("regName").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      if (!name || !phone || !email || !password) {
+        alert("Please fill all fields");
+        return;
+      }
+
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone, email, password })
+      });
+
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message || "Registration failed");
+        return;
+      }
+
+      alert("Registration Successful");
+      window.location.href = "/login.html";
+    }
+  </script>
+</body>
+</html>

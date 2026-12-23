@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <rect width="480" height="300" fill="#fff6e8"/>
+  <g fill="none" stroke="#92412e" stroke-width="7" stroke-linecap="round">
+    <path d="M190 121h93v27a44 44 0 0 1-44 44h-5a44 44 0 0 1-44-44zM283 127h8a17 17 0 0 1 0 34h-10M174 195h131M223 101c-18-21 17-22 0-43M252 101c-18-21 17-22 0-43"/>
+  </g>
+  <text x="240" y="242" font-family="Georgia, serif" font-size="28" text-anchor="middle" fill="#92412e">Rupa Cafe</text>
+</svg>

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard • Rupa Cafe</title>
+  <link rel="stylesheet" href="/admin/css/style.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <h2>Rupa Cafe Admin</h2>
+      <a href="/admin/dashboard.html" class="active">📊 Dashboard</a>
+      <a href="/admin/menu.html">🍽️ Food Items</a>
+      <a href="/admin/orders.html">📦 Customer Orders</a>
+      <a href="/admin/reviews.html">⭐ Customer Reviews</a>
+      <a href="/admin/coupons.html">🎟️ Coupons</a>
+      <a href="/admin/loyalty.html">🏆 Loyalty Points</a>
+      <a href="/admin/site.html">⚙️ Website Settings</a>
+      <a href="/admin/hero.html">🖼️ Hero Slider Manager</a>
+      <a href="/">🌐 View Frontend</a>
+      <a href="#" onclick="logout()">🚪 Logout</a>
+    </aside>
+
+    <main class="main">
+      <!-- Luxury Hero Header -->
+      <div class="hero-banner">
+        <div>
+          <h1>Welcome Back, Admin <span class="live-badge">Live</span></h1>
+          <p class="page-subtitle" id="todayDateText">Real-time cafe operations, orders & revenue overview</p>
+        </div>
+        <div class="toolbar-group">
+          <span id="storeStatusText"></span>
+          <span id="deliveryStatusText"></span>
+          <button type="button" id="storeToggleBtn" class="btn" onclick="toggleStoreStatus()">Loading...</button>
+          <button type="button" id="deliveryToggleBtn" class="btn gray" onclick="toggleDeliveryStatus()">Loading...</button>
+        </div>
+      </div>
+
+      <!-- Multi-Period Excel Report Studio -->
+      <div class="report-studio">
+        <div class="report-title">
+          <div class="report-badge-icon">📊</div>
+          <div>
+            <h3>Sales & Operations Excel Reports</h3>
+            <p>Download Excel reports for Summary, Orders, Loyalty &amp; Coupons</p>
+          </div>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" class="btn outline" onclick="downloadExcelReport('today', this)">📅 Today</button>
+          <button type="button" class="btn outline" onclick="downloadExcelReport('weekly', this)">📆 Weekly (7 Days)</button>
+          <button type="button" class="btn outline" onclick="downloadExcelReport('monthly', this)">🗓️ Monthly</button>
+          <button type="button" class="btn green" onclick="downloadExcelReport('all', this)">📥 All Time Report</button>
+
+          <div class="custom-date-box">
+            <input type="date" id="reportFromDate" title="From Date">
+            <span style="font-size:12px;color:#667085;font-weight:700;">to</span>
+            <input type="date" id="reportToDate" title="To Date">
+            <button type="button" class="btn small" onclick="downloadCustomReport(this)">Export</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 KPI Cards in One Clean Row -->
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon">📦</span>
+            <span class="stat-tag">All Orders</span>
+          </div>
+          <h2 id="totalOrdersCount">0</h2>
+          <p>Total Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dcfce7;">✅</span>
+            <span class="stat-tag" style="color:#15803d;background:#dcfce7;">Settled</span>
+          </div>
+          <h2 id="paidOrdersCount">0</h2>
+          <p>Paid Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#fef3c7;">🧾</span>
+            <span class="stat-tag">Desk / COD</span>
+          </div>
+          <h2 id="counterOrdersCount">0</h2>
+          <p>Counter / COD Orders</p>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dbeafe;">⏳</span>
+            <span class="stat-tag" style="color:#1d4ed8;background:#dbeafe;">Due</span>
+          </div>
+          <h2 id="pendingPaymentsCount">0</h2>
+          <p>Pending Payments</p>
+        </div>
+
+        <div class="stat revenue-stat">
+          <div class="stat-top">
+            <span class="stat-icon" style="background:#dcfce7;">💰</span>
+            <span class="stat-tag" style="color:#15803d;background:#dcfce7;">Net Sales</span>
+          </div>
+          <h2 id="totalRevenue">₹0</h2>
+          <p>Total Revenue</p>
+        </div>
+      </div>
+
+      <!-- Recent Orders + Top Loyalty Customers -->
+      <div class="dashboard-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>🕒 Recent Orders</h3>
+            <a href="/admin/orders.html" class="panel-link">Manage All Orders →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Type</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recentOrdersBody">
+                <tr><td colspan="6" style="text-align:center;color:#667085;">Loading recent orders...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3>🏆 Top Loyalty Customers</h3>
+            <a href="/admin/loyalty.html" class="panel-link">View All →</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Phone</th>
+                  <th>Points</th>
+                  <th>Tier</th>
+                </tr>
+              </thead>
+              <tbody id="topLoyaltyBody">
+                <tr><td colspan="3" style="text-align:center;color:#667085;">Loading loyalty data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/payment-label.js"></script>
+  <script src="/admin/js/admin.js"></script>
+  <script>
+    async function loadDashboard() {
+      const dateEl = document.getElementById("todayDateText");
+      if (dateEl) {
+        dateEl.innerText =
+          new Date().toLocaleDateString("en-IN", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          }) + " • Real-time cafe operations & sales";
+      }
+
+      try {
+        const [ordersRes, pointsRes, site] = await Promise.all([
+          adminFetch("/api/orders", { headers: getAdminHeaders() }),
+          adminFetch("/api/all-points", { headers: getAdminHeaders() }),
+          fetchSiteConfig()
+        ]);
+
+        const ordersData = ordersRes.ok ? await ordersRes.json() : [];
+        const list = Array.isArray(ordersData) ? ordersData : [];
+
+        const pointsData = pointsRes.ok ? await pointsRes.json() : [];
+        const pointsList = Array.isArray(pointsData) ? pointsData : [];
+
+        const deliveryEnabled = site.deliveryEnabled !== false;
+        const dBtn = document.getElementById("deliveryToggleBtn");
+        const dText = document.getElementById("deliveryStatusText");
+        if (dBtn) {
+          dBtn.innerText = deliveryEnabled ? "🛵 Disable Delivery" : "🛵 Enable Delivery";
+        }
+        if (dText) {
+          dText.innerHTML = deliveryEnabled
+            ? "<span class='status-pill status-on'>● Delivery ON</span>"
+            : "<span class='status-pill status-off'>● Delivery OFF</span>";
+        }
+
+        const paidOrders = list.filter((o) => o.status !== "Cancelled" && (o.paymentStatus || o.payment_status) === "Paid");
+        const counterOrders = list.filter((o) => {
+          const method = o.paymentMethod || o.payment_method;
+          return o.status !== "Cancelled" && (method === "counter" || method === "cod");
+        });
+        const pendingPayments = list.filter(
+          (o) => (o.paymentStatus || o.payment_status) !== "Paid" && o.status !== "Cancelled"
+        );
+        const revenue = list
+          .filter((o) => o.status !== "Cancelled")
+          .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+        document.getElementById("totalOrdersCount").innerText = list.length;
+        document.getElementById("paidOrdersCount").innerText = paidOrders.length;
+        document.getElementById("counterOrdersCount").innerText = counterOrders.length;
+        document.getElementById("pendingPaymentsCount").innerText = pendingPayments.length;
+        document.getElementById("totalRevenue").innerText = "₹" + revenue.toLocaleString("en-IN");
+
+        // Render Recent 5 Orders
+        const recentBody = document.getElementById("recentOrdersBody");
+        if (recentBody) {
+          const recent = list.slice(0, 5);
+          if (recent.length === 0) {
+            recentBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#667085;">No orders yet</td></tr>`;
+          } else {
+            recentBody.innerHTML = recent
+              .map((o) => {
+                const payStatus = paymentLabel(o, true);
+                const payClass = o.status === "Cancelled" ? "badge-cancelled" : payStatus === "Paid" ? "badge-paid" : "badge-pending";
+                const statusClass =
+                  o.status === "Cancelled"
+                    ? "badge-cancelled"
+                    : o.status === "Delivered"
+                    ? "badge-paid"
+                    : "badge-pending";
+                const typeLabel = String(o.orderType || o.order_type || "dinein").toUpperCase();
+                return `
+                  <tr>
+                    <td><b>#${String(o.id).slice(-5)}</b></td>
+                    <td>${escapeHTML(o.customer || "Walk-in")}<br><small style="color:#667085;">${escapeHTML(o.phone || "")}</small></td>
+                    <td>${escapeHTML(typeLabel)}</td>
+                    <td><b>₹${o.total || 0}</b></td>
+                    <td><span class="badge ${payClass}">${escapeHTML(payStatus)}</span></td>
+                    <td><span class="badge ${statusClass}">${escapeHTML(o.status || "Pending")}</span></td>
+                  </tr>
+                `;
+              })
+              .join("");
+          }
+        }
+
+        // Render Top 5 Loyalty Customers
+        const loyaltyBody = document.getElementById("topLoyaltyBody");
+        if (loyaltyBody) {
+          const topUsers = [...pointsList]
+            .sort((a, b) => Number(b.points || 0) - Number(a.points || 0))
+            .slice(0, 5);
+          if (topUsers.length === 0) {
+            loyaltyBody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#667085;">No loyalty members yet</td></tr>`;
+          } else {
+            loyaltyBody.innerHTML = topUsers
+              .map(
+                (u) => `
+                <tr>
+                  <td><b>${escapeHTML(u.phone)}</b></td>
+                  <td>${u.points || 0} pts</td>
+                  <td>${getTierLabel(u.points)}</td>
+                </tr>
+              `
+              )
+              .join("");
+          }
+        }
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+      }
+    }
+
+    async function toggleDeliveryStatus() {
+      const dBtn = document.getElementById("deliveryToggleBtn");
+      try {
+        if (dBtn) dBtn.disabled = true;
+        const site = await fetchSiteConfig();
+        const nextEnabled = !(site.deliveryEnabled !== false);
+        const res = await adminFetch("/api/site", {
+          method: "PUT",
+          headers: getAdminHeaders(),
+          body: JSON.stringify({ deliveryEnabled: nextEnabled })
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok || result.success === false) {
+          alert(result.message || "Unable to update delivery status");
+          return;
+        }
+        await loadDashboard();
+      } catch (err) {
+        console.error("Toggle delivery error:", err);
+        alert("Network error while updating delivery status");
+      } finally {
+        if (dBtn) dBtn.disabled = false;
+      }
+    }
+
+    async function downloadExcelReport(period = "all", btnEl = null, customQuery = "") {
+      const originalText = btnEl ? btnEl.innerHTML : "";
+      try {
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.innerHTML = "⏳ Preparing...";
+        }
+
+        const query = customQuery || `period=${encodeURIComponent(period)}`;
+        const res = await adminFetch(`/api/download-report?${query}`, {
+          headers: { "x-admin-key": getAdminKey() }
+        });
+
+        if (!res.ok) {
+          alert("Failed to download report");
+          return;
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `rupa-cafe-${period}-report.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error("Report download error:", err);
+        alert("Error downloading report");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalText;
+        }
+      }
+    }
+
+    function downloadCustomReport(btnEl) {
+      const from = document.getElementById("reportFromDate").value;
+      const to = document.getElementById("reportToDate").value;
+      if (!from || !to) {
+        alert("Please select both From and To dates.");
+        return;
+      }
+      if (from > to) {
+        alert("From date cannot be after To date.");
+        return;
+      }
+      downloadExcelReport("custom", btnEl, `period=custom&from=${from}&to=${to}`);
+    }
+
+    window.addEventListener("load", loadDashboard);
+  </script>
+</body>
+</html>

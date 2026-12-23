@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Food Items - Admin</title>
+  <link rel="stylesheet" href="/admin/css/style.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <h2>Rupa Cafe Admin Panel</h2>
+      <a href="/admin/dashboard.html">Dashboard</a>
+      <a href="/admin/menu.html">Food Items</a>
+      <a href="/admin/orders.html">Customer Orders</a>
+      <a href="/admin/reviews.html">Customer Reviews</a>
+      <a href="/admin/coupons.html">Coupons</a>
+      <a href="/admin/loyalty.html">Loyalty Points</a>
+      <a href="/admin/site.html">Website Settings</a>
+      <a href="/admin/hero.html">Hero Slider Manager</a>
+      <a href="/">View Frontend</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </aside>
+
+    <main class="main">
+      <h1>Food Items</h1>
+
+      <div class="form-box">
+        <input type="hidden" id="editId">
+        <input id="foodName" placeholder="Food Name">
+        <input id="foodCategory" placeholder="Category">
+        <input id="foodPrice" type="number" placeholder="Price">
+        <input id="foodImage" placeholder="Image URL">
+        <label>Or upload a photo (JPG, PNG or WebP, up to 5 MB)
+          <input type="file" id="foodImageFile" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <textarea id="foodDesc" placeholder="Description"></textarea>
+        <label><input type="checkbox" id="foodAvailable" checked> Available</label>
+        <label><input type="checkbox" id="foodBestSeller"> Best Seller</label>
+        <label><input type="checkbox" id="foodPopular"> Popular</label>
+        <br><br>
+        <button type="button" id="saveFoodBtn" class="btn" onclick="saveFood()">Save Item</button>
+      </div>
+
+      <br>
+      <div class="menu-grid" id="adminMenuList"></div>
+    </main>
+  </div>
+
+  <script src="/admin/js/admin.js"></script>
+  <script>
+    let allItems = [];
+
+    function placeholder(name) {
+      return "/images/no-image.svg";
+    }
+
+    async function loadMenu() {
+      const items = await adminFetch("/api/menu").then(r => r.json());
+      allItems = Array.isArray(items) ? items : [];
+      const box = document.getElementById("adminMenuList");
+
+      box.innerHTML = allItems.map(item => `
+        <div class="card">
+          <img class="food-img" src="${escapeHTML(item.image || placeholder(item.name))}" alt="${escapeHTML(item.name)}"
+            onerror="this.onerror=null;this.src=this.src.includes('/rupa-cafe/chap-lollypop-1783622292236.')?'/images/chap-lollypop.jpg':'/images/no-image.svg'">
+          <div class="card-body">
+            <h3>${escapeHTML(item.name)}</h3>
+            <p>${escapeHTML(item.category || "")}</p>
+            <p class="price">₹${item.price}</p>
+            <p>${item.available === false ? "Unavailable" : "Available"}</p>
+            <button type="button" class="btn small" onclick="editFood('${item.id}')">Edit</button>
+            <button type="button" class="btn small gray" onclick="deleteFood('${item.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("") || "<p>No menu items yet.</p>";
+    }
+
+    function editFood(id) {
+      const item = allItems.find(m => String(m.id) === String(id));
+      if (!item) return;
+
+      document.querySelector(".form-box").scrollIntoView();
+      document.getElementById("editId").value = item.id;
+      document.getElementById("foodImageFile").value = "";
+      document.getElementById("foodName").value = item.name || "";
+      document.getElementById("foodCategory").value = item.category || "";
+      document.getElementById("foodPrice").value = item.price || 0;
+      document.getElementById("foodImage").value = item.image || "";
+      document.getElementById("foodDesc").value = /^(undefined|null)$/i.test(String(item.desc).trim()) ? "" : item.desc || "";
+      document.getElementById("foodAvailable").checked = item.available !== false;
+      document.getElementById("foodBestSeller").checked = Boolean(item.bestSeller);
+      document.getElementById("foodPopular").checked = Boolean(item.popular);
+    }
+
+    async function saveFood() {
+      const id = document.getElementById("editId").value;
+      const payload = {
+        name: document.getElementById("foodName").value.trim(),
+        category: document.getElementById("foodCategory").value.trim(),
+        price: Number(document.getElementById("foodPrice").value || 0),
+        image: document.getElementById("foodImage").value.trim(),
+        desc: document.getElementById("foodDesc").value.trim(),
+        available: document.getElementById("foodAvailable").checked,
+        bestSeller: document.getElementById("foodBestSeller").checked,
+        popular: document.getElementById("foodPopular").checked
+      };
+
+      const url = id ? "/api/menu/" + encodeURIComponent(id) : "/api/menu";
+      const method = id ? "PUT" : "POST";
+
+      if (!payload.name || !payload.category || !(payload.price > 0)) {
+        return alert("Enter a name, category and positive price.");
+      }
+      const file = document.getElementById("foodImageFile").files[0];
+      const options = {method, headers: getAdminHeaders(), body: JSON.stringify(payload)};
+      if (file) {
+        if (!validAdminImage(file)) return;
+        const form = new FormData();
+        for (const [field, value] of Object.entries(payload)) {
+          if (field !== "image") form.append(field, value);
+        }
+        form.append("image", file);
+        options.body = form;
+        delete options.headers;
+      }
+      const button = document.getElementById("saveFoodBtn");
+      button.disabled = true;
+      button.textContent = file ? "Uploading and saving..." : "Saving...";
+      try {
+        if (!await saveAdminChange(url, options)) return;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save Item";
+      }
+
+      document.querySelectorAll(".form-box input, .form-box textarea").forEach(field => {
+        if (field.type === "checkbox") field.checked = field.defaultChecked;
+        else field.value = "";
+      });
+      loadMenu();
+    }
+
+    async function deleteFood(id) {
+      if (!confirm("Delete this item?")) return;
+      if (!await saveAdminChange("/api/menu/" + encodeURIComponent(id), {
+        method: "DELETE",
+        headers: getAdminHeaders()
+      })) return;
+      if (document.getElementById("editId").value === String(id)) location.reload();
+      else loadMenu();
+    }
+
+    loadMenu();
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Customer Reviews - Admin</title>
+  <link rel="stylesheet" href="/admin/css/style.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <h2>Rupa Cafe Admin Panel</h2>
+      <a href="/admin/dashboard.html">Dashboard</a>
+      <a href="/admin/menu.html">Food Items</a>
+      <a href="/admin/orders.html">Customer Orders</a>
+      <a href="/admin/reviews.html">Customer Reviews</a>
+      <a href="/admin/coupons.html">Coupons</a>
+      <a href="/admin/loyalty.html">Loyalty Points</a>
+      <a href="/admin/site.html">Website Settings</a>
+      <a href="/admin/hero.html">Hero Slider Manager</a>
+      <a href="/">View Frontend</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </aside>
+
+    <main class="main">
+      <h1>Customer Reviews</h1>
+      <div id="adminReviewsList" class="menu-grid"></div>
+    </main>
+  </div>
+
+  <script src="/admin/js/admin.js"></script>
+  <script>
+    async function loadAdminReviews() {
+      const reviews = await adminFetch("/api/reviews", { headers: getAdminHeaders() }).then(r => r.json());
+      const box = document.getElementById("adminReviewsList");
+      box.innerHTML = (Array.isArray(reviews) ? reviews : []).map(r => `
+        <div class="card">
+          <div class="card-body">
+            <h3>${escapeHTML(r.rating || "")} — ${escapeHTML(r.name || "")}</h3>
+            <p>${escapeHTML(r.review || "")}</p>
+            <p>Status: ${r.approved ? "✅ Approved" : "⏳ Pending"}</p>
+            <button type="button" class="btn small green" onclick="approveReview('${r.id}')">Approve</button>
+            <button type="button" class="btn small gray" onclick="deleteReview('${r.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("") || "<p>No reviews yet.</p>";
+    }
+
+    async function approveReview(id) {
+      if (!await saveAdminChange("/api/reviews/" + encodeURIComponent(id) + "/approve", {
+        method: "PUT",
+        headers: getAdminHeaders()
+      })) return;
+      loadAdminReviews();
+    }
+
+    async function deleteReview(id) {
+      if (!confirm("Confirm deletion?")) return;
+      if (!await saveAdminChange("/api/reviews/" + encodeURIComponent(id), {
+        method: "DELETE",
+        headers: getAdminHeaders()
+      })) return;
+      loadAdminReviews();
+    }
+
+    loadAdminReviews();
+  </script>
+</body>
+</html>
