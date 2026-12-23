@@ -4,6 +4,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8">
   <title>Customer Orders</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"></noscript>
   <link rel="stylesheet" href="/admin/css/style.css">
   <link rel="manifest" href="/admin/app.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icon-180.png">
@@ -53,7 +56,7 @@
       </div>
 
       <label><b>🔍 Search Orders</b></label>
-      <input type="text" id="orderSearch" placeholder="Order ID / Customer / Phone" oninput="loadOrders()">
+      <input type="text" id="orderSearch" placeholder="Order ID / Customer / Phone" oninput="queueOrderSearch()">
       <br><br>
 
       <label><b>Sort / Filter by Table Number</b></label>
@@ -109,6 +112,12 @@
     async function loadAdminName() {
       const site = await adminFetch("/api/site").then(r => r.json());
       document.getElementById("adminName").innerText = site.adminName || "Rupa Cafe Admin Panel";
+    }
+
+    let searchTimer;
+    function queueOrderSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadOrders, 200);
     }
 
     async function loadOrders(background = false) {

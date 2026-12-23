@@ -59,9 +59,12 @@ router.post("/api/order", session.owner, async (req, res) => {
     return res.status(400).json({success:false, message:"Invalid cart."});
   }
 
-  const { data: menu, error: menuError } = await supabase
-    .from("menu")
-    .select("*");
+  const [{data:menu,error:menuError},{data:siteRow,error:siteError},{data:dbCoupons,error:couponError}] = await Promise.all([
+    supabase.from("menu").select("id,name,price,available"),
+    supabase.from("site_settings").select("data").eq("id",1).single(),
+    req.body.coupon ? supabase.from("coupons").select("*") : {data:[]}
+  ]);
+  if (couponError) return res.status(503).json({success:false,message:"Cannot check coupon. Try again."});
 
   if (menuError) {
     return res.status(500).json({
@@ -69,12 +72,6 @@ router.post("/api/order", session.owner, async (req, res) => {
       message: "Menu load failed"
     });
   }
-
-  const { data: siteRow, error: siteError } = await supabase
-    .from("site_settings")
-    .select("*")
-    .eq("id", 1)
-    .single();
 
   if (siteError || !siteRow?.data) {
     return res.status(503).json({success:false, message:"Cannot verify store availability. Please try again."});
@@ -114,7 +111,6 @@ router.post("/api/order", session.owner, async (req, res) => {
     calculatedTotal += Number(originalItem.price) * qty;
   }
 
-  const { data: dbCoupons } = await supabase.from("coupons").select("*");
   const coupons = dbCoupons || [];
 
   let couponDiscount = 0;
@@ -256,10 +252,9 @@ router.post("/api/order", session.owner, async (req, res) => {
 });
 
 router.get("/api/orders", adminAuth, async (req, res) => {
-  const { data, error } = await supabase
-    .from("orders")
-    .select("*")
-    .order("id", { ascending: false });
+  const dashboard = req.query.view === "dashboard";
+  const fields = dashboard ? "id,customer,phone,order_type,total,status,payment_method,payment_status" : "*";
+  const { data, error } = await supabase.from("orders").select(fields).order("id", { ascending:false });
 
   if (error) {
     return res.status(500).json({
@@ -268,6 +263,7 @@ router.get("/api/orders", adminAuth, async (req, res) => {
     });
   }
 
+  if (dashboard) return res.json(data || []);
   res.json((data || []).map(o => ({
     ...o, orderType:o.order_type ?? o.orderType, tableNumber:o.table_number ?? o.tableNumber,
     deliveryCharge:o.delivery_charge ?? o.deliveryCharge, items:Array.isArray(o.items) ? o.items : []

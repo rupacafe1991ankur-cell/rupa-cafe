@@ -79,11 +79,11 @@ function getTierLabel(points) {
   return points >= 100 ? "Silver" : "Bronze";
 }
 
-async function loadStoreStatus() {
+async function loadStoreStatus(settings) {
   const btn = document.getElementById("storeToggleBtn");
   const text = document.getElementById("storeStatusText");
   if (!btn || !text) return;
-  const site = await fetchSiteConfig();
+  const site = settings || await fetchSiteConfig();
 
   const closed = site.storeClosed === true;
   btn.innerText = closed ? "🟢 Open Store" : "🔴 Close Store";
@@ -116,7 +116,7 @@ async function toggleStoreStatus() {
   }
 }
 
-window.addEventListener("load", () => loadStoreStatus().catch(console.error));
+
 
 function escapeHTML(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")

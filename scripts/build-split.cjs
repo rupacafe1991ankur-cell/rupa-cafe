@@ -35,7 +35,7 @@ if (target === "backend") {
   fs.mkdirSync(path.join(out, "public"));
   fs.writeFileSync(path.join(out, "public/robots.txt"), "User-agent: *\nDisallow: /\n");
   write("vercel.json", {
-    framework: null, installCommand: "npm ci --omit=dev", outputDirectory: "public",
+    framework: null, regions:["bom1"], installCommand: "npm ci --omit=dev", outputDirectory: "public",
     rewrites: ["/api/(.*)", "/sitemap.xml"].map(source => ({ source, destination: "/api" }))
   });
 } else {

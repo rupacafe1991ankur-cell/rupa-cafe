@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard • Rupa Cafe</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"></noscript>
   <link rel="stylesheet" href="/admin/css/style.css">
   <link rel="manifest" href="/admin/app.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icon-180.png">
@@ -192,8 +195,8 @@
 
       try {
         const [ordersRes, pointsRes, site] = await Promise.all([
-          adminFetch("/api/orders", { headers: getAdminHeaders() }),
-          adminFetch("/api/all-points", { headers: getAdminHeaders() }),
+          adminFetch("/api/orders?view=dashboard", { headers: getAdminHeaders() }),
+          adminFetch("/api/top-customers", { headers: getAdminHeaders() }),
           fetchSiteConfig()
         ]);
 
@@ -203,6 +206,7 @@
         const pointsData = pointsRes.ok ? await pointsRes.json() : [];
         const pointsList = Array.isArray(pointsData) ? pointsData : [];
 
+        await loadStoreStatus(site);
         const deliveryEnabled = site.deliveryEnabled !== false;
         const dBtn = document.getElementById("deliveryToggleBtn");
         const dText = document.getElementById("deliveryStatusText");
@@ -368,7 +372,7 @@
       downloadExcelReport("custom", btnEl, `period=custom&from=${from}&to=${to}`);
     }
 
-    window.addEventListener("load", loadDashboard);
+    loadDashboard();
   </script>
   <script src="/admin/js/admin-sync.js"></script>
 </body>

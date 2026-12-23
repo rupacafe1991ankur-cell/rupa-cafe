@@ -4,6 +4,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8">
   <title>Food Items - Admin</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"></noscript>
+  <link rel="preconnect" href="https://res.cloudinary.com">
   <link rel="stylesheet" href="/admin/css/style.css">
   <link rel="manifest" href="/admin/app.webmanifest">
   <link rel="apple-touch-icon" href="/admin/icon-180.png">
@@ -54,6 +58,7 @@
     </main>
   </div>
 
+  <script src="/js/image-url.js"></script>
   <script src="/admin/js/admin.js"></script>
   <script>
     let allItems = [];
@@ -69,7 +74,7 @@
 
       box.innerHTML = allItems.map(item => `
         <div class="card">
-          <img class="food-img" src="${escapeHTML(item.image || placeholder(item.name))}" alt="${escapeHTML(item.name)}"
+          <img loading="lazy" decoding="async" class="food-img" src="${escapeHTML(cafeThumbnail(item.image) || placeholder(item.name))}" alt="${escapeHTML(item.name)}"
             onerror="this.onerror=null;this.src=this.src.includes('/rupa-cafe/chap-lollypop-1783622292236.')?'/images/chap-lollypop.jpg':'/images/no-image.svg'">
           <div class="card-body">
             <h3>${escapeHTML(item.name)}</h3>

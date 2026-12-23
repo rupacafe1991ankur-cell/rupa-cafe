@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // One set of fresh requests for this navigation. Checkout always revalidates independently.
+    window.cafeStartup = {};
+    for (const resource of ["site","menu","hero-slides"]) {
+      window.cafeStartup[resource] = fetch("/api/" + resource).catch(() => null);
+    }
+  </script>
+  <link rel="preload" as="script" href="/js/app.js">
   <title>Rupa Cafe • Best Cafe & Food Ordering</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap"></noscript>
+  <link rel="preconnect" href="https://res.cloudinary.com">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="manifest" href="/app.webmanifest">
   <link rel="apple-touch-icon" href="/images/app-180.png">
@@ -45,8 +57,8 @@
   <section id="heroSlider" class="hero-section hero">
     <div class="hero-slide">
       <img
-        id="heroSlideImg"
-        src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80"
+        fetchpriority="high" id="heroSlideImg"
+        data-fallback="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1600&q=80"
         alt="Rupa Cafe"
       >
       <div class="hero-overlay hero-content">
@@ -269,6 +281,7 @@
   </footer>
 
   <script src="/js/payment-label.js"></script>
+  <script src="/js/image-url.js"></script>
   <script src="/js/app.js"></script>
   <script>
     function syncHeaderUserState() {

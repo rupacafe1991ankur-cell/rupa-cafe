@@ -1,7 +1,6 @@
 const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
-const PDFDocument = require("pdfkit");
 const { readJSON, siteFile } = require("../../database/preview");
 
 router.get("/api/invoice/:id", session.orderOwner, async (req, res) => {
@@ -18,6 +17,7 @@ router.get("/api/invoice/:id", session.orderOwner, async (req, res) => {
     return res.status(404).send("Order not found");
   }
 
+  const PDFDocument = require("pdfkit");
   const doc = new PDFDocument();
   doc.pipe(res);
   res.setHeader("Content-Type", "application/pdf");

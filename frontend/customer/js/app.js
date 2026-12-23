@@ -42,7 +42,8 @@ function addToCart(item) {
 
 async function loadHeroSlides() {
   try {
-    const res = await fetch("/api/hero-slides");
+    const res = await window.cafeStartup?.["hero-slides"] || await fetch("/api/hero-slides");
+    if (res.ok === false) return false;
     const json = await res.json();
     if (!json.success || !Array.isArray(json.data) || json.data.length === 0) {
       return false;
@@ -73,7 +74,9 @@ function updateHeroSlide() {
 
   const hero = document.getElementById("heroSlideImg");
   if (hero && slide.image) {
-    hero.src = slide.image;
+    const width = window.innerWidth <= 600 ? 800 : 1600;
+    hero.src = slide.image.replace(/^(https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/)(?=v\d+\/)/,
+      "$1f_auto,q_auto,w_" + width + ",c_limit/");
     hero.alt = slide.title || "Rupa Cafe";
   }
 
@@ -111,14 +114,20 @@ function applyAvailability(site) {
 }
 
 async function loadSite() {
-  const site = await fetch("/api/site").then(r => r.json());
+  const startup = window.cafeStartup || {};
+  const [settings, response] = await Promise.all([
+    startup.site || fetch("/api/site"), startup.menu || fetch("/api/menu")
+  ]);
+  if (!settings || !response) throw new Error("Store unavailable");
+  const site = await settings.json();
   applyAvailability(site);
   if (site.success === false) throw new Error("Settings unavailable");
   if (site.name) {
     document.querySelectorAll(".brand-logo").forEach(el => el.textContent = site.name + " ☕");
     document.title = site.name + " • Menu & Ordering";
   }
-  loadHeroSlides();
+  loadHeroSlides().then(showHeroFallback);
+  delete window.cafeStartup;
 
   const floatingWhatsapp = document.getElementById("floatingWhatsapp");
   if (floatingWhatsapp && site.whatsapp) {
@@ -141,7 +150,6 @@ async function loadSite() {
   const fb = document.getElementById("facebookLink");
   if (fb && site.facebook) fb.href = site.facebook;
 
-  const response = await fetch("/api/menu");
   const items = await response.json();
   if (!response.ok || !Array.isArray(items)) throw new Error("Menu unavailable");
   menu = items;
@@ -161,7 +169,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderType = document.getElementById("orderType");
   const phoneInput = document.getElementById("phone");
   if (phoneInput) {
-    phoneInput.addEventListener("input", loadPoints);
+    let pointsTimer;
+    phoneInput.addEventListener("input", () => {
+      clearTimeout(pointsTimer);
+      availablePoints = pointsDiscount = 0;
+      renderCart();
+      pointsTimer = setTimeout(loadPoints, 180);
+    });
   }
 
   if (orderType) {
@@ -260,7 +274,7 @@ function showMenu() {
       const idx = menu.indexOf(item);
       return `
         <div class="card reveal">
-          <img class="food-img" src="${item.image || placeholder(item.name)}" alt="${item.name}">
+          <img loading="lazy" decoding="async" class="food-img" src="${cafeThumbnail(item.image) || placeholder(item.name)}" alt="${item.name}">
           <div class="card-body">
             <h3>
               ${item.name}
@@ -287,7 +301,7 @@ function showMenu() {
         const idx = menu.indexOf(item);
         return `
           <div class="card best-seller-card reveal">
-            <img class="food-img" src="${item.image || placeholder(item.name)}" alt="${item.name}">
+            <img loading="lazy" decoding="async" class="food-img" src="${cafeThumbnail(item.image) || placeholder(item.name)}" alt="${item.name}">
             <div class="card-body">
               <h3>
                 ${item.name}
@@ -302,7 +316,6 @@ function showMenu() {
       }).join("");
   }
 
-  revealOnScroll();
 }
 
 function filterCategory(category) {
@@ -334,7 +347,7 @@ function openItem(index) {
   if (recommendationBox) {
     recommendationBox.innerHTML = recommendations.map(item => `
       <div class="card">
-        <img class="food-img" src="${item.image || placeholder(item.name)}" alt="${item.name}">
+        <img loading="lazy" decoding="async" class="food-img" src="${cafeThumbnail(item.image) || placeholder(item.name)}" alt="${item.name}">
         <div class="card-body">
           <h4>${item.name}</h4>
           <p>₹${item.price}</p>
@@ -834,20 +847,6 @@ function toggleMenu() {
   nav.classList.toggle("show");
 }
 
-function revealOnScroll() {
-  const reveals = document.querySelectorAll(".reveal");
-  reveals.forEach(item => {
-    const windowHeight = window.innerHeight;
-    const elementTop = item.getBoundingClientRect().top;
-    if (elementTop < windowHeight - 100) {
-      item.classList.add("active");
-    }
-  });
-}
-
-window.addEventListener("scroll", revealOnScroll);
-revealOnScroll();
-
 async function loadPoints() {
   const phone = document.getElementById("phone");
   const value = phone.value.trim();
@@ -874,7 +873,7 @@ function redeemPoints() {
   alert("Points discount applied to your cart.");
 }
 
-window.addEventListener("load", () => {
+document.addEventListener("DOMContentLoaded", () => {
   const user = JSON.parse(localStorage.getItem("rupaUser") || "null");
   if (!user) return;
   const customerInput = document.getElementById("customer");
@@ -1169,7 +1168,13 @@ document.addEventListener("error", event => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") { closePopup(); closeCouponPopup(); }
 });
+function showHeroFallback() {
+  const hero = document.getElementById("heroSlideImg");
+  if (hero && !hero.getAttribute("src")) hero.src = hero.dataset.fallback;
+}
+setTimeout(showHeroFallback, 2500);
 loadSite().catch(() => {
+  showHeroFallback();
   document.getElementById("menuList").innerHTML = '<p role="alert">Menu unavailable. <a href="">Reload the page</a> to try again.</p>';
 });
 loadDeals();

@@ -15,7 +15,6 @@
     refreshing = true;
     try {
       await window[load](true);
-      await window.loadStoreStatus();
     } catch {
       // adminFetch displays the error. Retry on the next visible refresh.
     } finally {

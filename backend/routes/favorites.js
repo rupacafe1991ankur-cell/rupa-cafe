@@ -10,11 +10,11 @@ router.get("/api/favorites/:phone", session.owner, async (req, res) => {
       .select("*")
       .eq("phone", req.params.phone);
 
-    if (favError) {
+    if (favError || !favorites?.length) {
       return res.json([]);
     }
 
-    const { data: menu, error: menuError } = await supabase.from("menu").select("*");
+    const { data: menu, error: menuError } = await supabase.from("menu").select("*").in("id",favorites.map(f=>f.item_id));
 
     if (menuError) {
       return res.json([]);

@@ -1,11 +1,10 @@
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
-const ExcelJS = require("exceljs");
 const { couponExpired } = require("../services/coupons");
 
 router.get("/api/dashboard-stats", adminAuth, async (req, res) => {
-  const { data: orders } = await supabase.from("orders").select("*");
+  const { data: orders } = await supabase.from("orders").select("status,total");
   const { data: points } = await supabase.from("points").select("*");
 
   const totalRevenue = (orders || []).filter(o => o.status !== "Cancelled").reduce((sum, o) => sum + Number(o.total || 0), 0);
@@ -74,6 +73,7 @@ router.get("/api/download-report", adminAuth, async (req, res) => {
       return orderDate >= startDate && orderDate <= endDate;
     });
 
+    const ExcelJS = require("exceljs");
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Rupa Cafe Admin";
     workbook.created = new Date();

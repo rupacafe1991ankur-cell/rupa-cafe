@@ -53,7 +53,7 @@ async function loadSlides() {
       .map(
         (slide, idx) => `
       <div class="card" style="margin-bottom:20px;padding:18px;border-radius:16px;">
-        <img
+        <img loading="lazy" decoding="async"
           src="${escapeHTML(slide.image?.trim() || "/images/no-image.svg")}"
           style="width:220px;height:140px;object-fit:cover;border-radius:12px;display:block;margin-bottom:14px;"
           onerror="this.onerror=null;this.src='/images/no-image.svg'"
