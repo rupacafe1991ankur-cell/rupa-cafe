@@ -28,7 +28,7 @@ router.put("/api/points/:phone", adminAuth, async (req, res) => {
   }
 
   const {phone} = req.params;
-  if (!/^\d{10}$/.test(phone)) return res.status(400).json({success:false,message:"Invalid phone number."});
+  if (!/^0?\d{10}$/.test(phone)) return res.status(400).json({success:false,message:"Invalid phone number."});
   const fail = () => res.status(503).json({success:false,message:"Could not save loyalty points."});
   const updated = await supabase.from("points").update({points:newPoints})
     .eq("phone",phone).select("phone").maybeSingle();

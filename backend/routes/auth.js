@@ -1,3 +1,4 @@
+const {mobile, variants} = require("../services/phone");
 const router = require("express").Router();
 const supabase = require("../../database");
 const bcrypt = require("bcrypt");
@@ -21,20 +22,21 @@ router.post("/api/admin-logout", (req,res)=>{clear(res,"admin");res.json({succes
 router.post("/api/customer-logout", (req,res)=>{clear(res,"customer");res.json({success:true});});
 router.post("/api/register", limit(15), async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, email, password } = req.body;
+    const phone = mobile(req.body.phone);
 
-    if (!name?.trim() || !email || !phone || !password) {
+    if (!name?.trim() || !email || !req.body.phone || !password) {
       return res.json({
         success: false,
         message: "All fields required"
       });
     }
 
-    if (!/^\d{10}$/.test(phone) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({success:false,message:"Enter a valid email and 10-digit phone number."});
     }
     const [byPhone, byEmail] = await Promise.all([
-      supabase.from("users").select("phone").eq("phone",phone).limit(1),
+      supabase.from("users").select("phone").in("phone",variants(phone)).limit(1),
       supabase.from("users").select("email").eq("email",email).limit(1)
     ]);
     if (byPhone.error || byEmail.error) return res.status(503).json({success:false,message:"Could not check account. Try again."});
@@ -76,12 +78,17 @@ router.post("/api/register", limit(15), async (req, res) => {
 
 router.post("/api/login", loginLimiter, async (req, res) => {
   try {
-    const { data: user } = await supabase
-      .from("users")
-      .select("*")
-      .eq("email", req.body.email)
-      .single();
-
+    const input = (req.body.phone || "").trim();
+    const phone = mobile(input);
+    // Preserve exact login for existing short legacy records only. Never infer a missing digit.
+    const legacy = /^\d{9}$/.test(input);
+    if ((!phone && !legacy) || !req.body.password) {
+      return res.status(400).json({success:false,message:"Enter your registered mobile number and password."});
+    }
+    const {data, error} = await supabase.from("users").select("name,email,phone,password")
+      .in("phone",phone ? variants(phone) : [input]).limit(2);
+    if (error) return res.status(503).json({success:false,message:"Login unavailable. Please try again."});
+    const user = data?.length === 1 ? data[0] : null;
     if (!user) {
       return res.json({
         success: false,

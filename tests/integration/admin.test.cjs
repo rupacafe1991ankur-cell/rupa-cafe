@@ -24,6 +24,7 @@ db.from = table => {
   let patch, remove, sort, max;
   const query = {
     select() {return this;},
+    in(k,values) {filters.push(r=>values.includes(r[k]));return this;},
     eq(k,v) {filters.push(r=>String(r[k])===String(v)); return this;},
     neq(k,v) {filters.push(r=>String(r[k])!==String(v)); return this;},
     order(k,{ascending=true}={}) {sort=(a,b)=>(a[k]-b[k])*(ascending?1:-1); return this;},
@@ -294,14 +295,30 @@ test("admin panel", async t => {
     await save("site","PUT",{storeClosed:false});
     key = undefined;
     const customer = {name:"Sample", phone:"0000000001", email:"order@example.invalid", password:"test-only"};
-    await save("register","POST",customer);
+    await save("register","POST",{...customer,phone:"0"+customer.phone});
+    assert.equal(rows.users.at(-1).phone,customer.phone);
+    assert.equal((await json("register","POST",{...customer,email:"duplicate@example.invalid"})).success,false);
     assert.equal((await json("register","POST",{...customer,phone:"0000000091"})).success,false);
     assert.equal((await request("register","POST",{...customer,phone:"12"})).status,400);
-    const {user} = await json("login","POST",{email:customer.email,password:customer.password});
+    const {user} = await json("login","POST",{phone:"0"+customer.phone,password:customer.password});
     assert.equal(user.phone,customer.phone);
+    assert.equal((await request("login","POST",{email:customer.email,password:customer.password})).status,400);
+    assert.equal((await request("login","POST",{phone:customer.phone})).status,400);
+    assert.equal((await json("register","POST",{...customer,email:"repeat@example.invalid",phone:"0"+customer.phone})).success,false);
+    const legacy = {name:"Legacy",phone:"09876543210",email:"legacy@example.invalid",password:rows.users.find(u=>u.phone===customer.phone).password};
+    rows.users.push(legacy);
+    try {
+      for(const phone of ["9876543210",legacy.phone]){
+        const signed=await json("login","POST",{phone,password:customer.password});
+        assert.equal(signed.user.phone,legacy.phone);
+        assert.equal((await request("points/9876543210")).status,200);
+        assert.equal((await request("points/9876543211")).status,403);
+      }
+    } finally {rows.users.pop();}
+    await save("login","POST",{phone:customer.phone,password:customer.password});
     assert.ok(!user.password);
     const {order} = await json("order","POST",{
-      customer:user.name,phone:user.phone,items:[{id:1,qty:2}],
+      customer:user.name,phone:"0"+user.phone,items:[{id:1,qty:2}],
       orderType:"dinein",paymentMethod:"counter",tableNumber:"2",total:80
     });
     assert.equal(order.status,"Pending");
@@ -357,7 +374,7 @@ test("admin panel", async t => {
     const isolated=await fetch(base+"/api/reset-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:user.email,password:"other-password"})});
     assert.equal((await isolated.json()).success,false);
     await save("reset-password","POST",{email:user.email,password:"updated-test-password"});
-    await save("login","POST",{email:user.email,password:"updated-test-password"});
+    await save("login","POST",{phone:user.phone,password:"updated-test-password"});
     key = admin;
     await t.test("a mail outage reports a warning without undoing the saved status", async t=>{
       const sample = {id:order.id+9000,phone:user.phone,status:"Pending",order_type:"delivery"};

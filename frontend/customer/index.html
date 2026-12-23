@@ -114,7 +114,7 @@
       <div>
         <h3 style="margin-top:0;">Order Details</h3>
         <input id="customer" placeholder="Your Name">
-        <input id="phone" type="tel" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="Phone Number (10 digits)">
+        <input id="phone" type="tel" autocomplete="tel" inputmode="numeric" required pattern="0?[0-9]{10}" placeholder="Mobile number (optional leading 0)">
         <select id="orderType">
           <option value="dinein">Dine In</option>
           <option value="takeaway">Take Away</option>

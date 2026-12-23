@@ -25,6 +25,7 @@ test("customer Google sign-in with isolated accounts and simulated Google tokens
     let list = users.slice(), change;
     return {
       select(){ return this; },
+      in(k,values){list=list.filter(u=>values.includes(u[k]));return this;},
       eq(k,v){ list=list.filter(u=>u[k]===v); return this; },
       not(k,op,v){ assert.equal(op,"like"); list=list.filter(u=>!u[k].startsWith(v.slice(0,-1))); return this; },
       ilike(k,v){ list=list.filter(u=>u[k].toLowerCase()===v.replace(/\\_/g,"_")); return this; },
@@ -52,7 +53,7 @@ test("customer Google sign-in with isolated accounts and simulated Google tokens
   assert.equal((await post({action:"link",password:"wrong"})).status,401);
   assert.equal((await post({action:"link",password:"pass"})).user.phone,"0000000001");
   assert.equal((await post()).user.email,users[0].email);
-  const existing=await post({email:users[0].email,password:"pass"},origin,"login");
+  const existing=await post({phone:users[0].phone,password:"pass"},origin,"login");
   assert.equal(existing.success,true);
   assert.ok(!("password" in existing.user));
   claims.sub="sub-two";

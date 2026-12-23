@@ -20,7 +20,7 @@
         <a class="auth-brand" href="/">Rupa Cafe</a>
         <h2>Register</h2>
         <input id="regName" required placeholder="Name">
-        <input id="regPhone" required type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Enter a 10-digit phone number" placeholder="Phone">
+        <input id="regPhone" required type="tel" inputmode="numeric" pattern="0?[0-9]{10}" title="Enter 10 digits, optionally starting with an extra 0" placeholder="Mobile number (optional leading 0)">
         <input id="regEmail" required type="email" placeholder="Email">
         <input id="regPassword" required type="password" placeholder="Password">
         <p>Before registering, read our <a href="/terms-and-conditions.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
@@ -33,7 +33,7 @@
         <form id="googleDetails" hidden>
           <p id="googleAccount"></p>
           <p id="googlePrompt"></p>
-          <input id="googlePhone" aria-label="Phone number" required type="tel" autocomplete="tel-national" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit phone number">
+          <input id="googlePhone" aria-label="Phone number" required type="tel" autocomplete="tel-national" pattern="0?[0-9]{10}" placeholder="10-digit phone number">
           <input id="googlePassword" aria-label="Existing café password" required type="password" autocomplete="current-password" placeholder="Rupa Cafe password">
           <button type="submit" class="btn" id="googleContinue">Continue</button>
           <button type="button" class="btn" id="googleCancel">Cancel</button>

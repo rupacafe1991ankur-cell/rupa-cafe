@@ -666,8 +666,8 @@ async function submitOrder() {
     alert(!cart.length ? "Add a dish before checking out." : "Enter your name and phone number.");
     return;
   }
-  if (!/^\d{10}$/.test(phoneVal)) {
-    alert("Enter a 10-digit phone number.");
+  if (!/^0?\d{10}$/.test(phoneVal)) {
+    alert("Enter 10 digits, optionally prefixed with 0.");
     return;
   }
 
@@ -853,7 +853,7 @@ async function loadPoints() {
   const value = phone.value.trim();
   availablePoints = pointsDiscount = 0;
   renderCart();
-  if (value.length < 10) return;
+  if (!/^0?\d{10}$/.test(value)) return;
   try {
     const response = await fetch("/api/points/" + encodeURIComponent(value));
     const data = await response.json();

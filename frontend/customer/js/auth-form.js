@@ -1,7 +1,6 @@
 async function runAuth(form, action) {
   if (form.getAttribute("aria-busy") === "true") return;
-  const email = form.querySelector('input[type="email"]');
-  if (!email.reportValidity()) return;
+  if (!form.reportValidity()) return;
   const buttons = form.querySelectorAll("button");
   form.setAttribute("aria-busy", "true");
   buttons.forEach(button => button.disabled = true);

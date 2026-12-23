@@ -1,3 +1,4 @@
+const {mobile} = require("../services/phone");
 const crypto = require("node:crypto");
 const cookieParser = require("cookie-parser");
 const db = require("../../database");
@@ -34,7 +35,11 @@ function denied(res, status=401) {
 function owner(req,res,next) {
   const phone = read(req,"customer");
   if (!phone) return denied(res);
-  if (phone !== (req.params.phone ?? req.body.phone)) return denied(res,403);
+  const supplied = req.params.phone ?? req.body.phone;
+  if (phone !== supplied && (!mobile(phone) || mobile(supplied) !== mobile(phone))) return denied(res,403);
+  // Always query and write using the account's stored identity, even for old 0-prefixed records.
+  if (req.params.phone !== undefined) req.params.phone = phone;
+  else req.body.phone = phone;
   next();
 }
 async function orderOwner(req,res,next) {

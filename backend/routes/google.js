@@ -1,3 +1,4 @@
+const {mobile, variants} = require("../services/phone");
 const router = require("express").Router();
 const { OAuth2Client } = require("google-auth-library");
 const { readCredentials, linkedCredentials } = require("../services/customer-credentials");
@@ -28,7 +29,8 @@ router.post("/api/auth/google", loginLimiter, async (req, res) => {
   const local = !process.env.VERCEL && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
   if (!local && origin !== "https://rupa-cafe.vercel.app") return fail(403, "Open the Rupa Cafe website to sign in.");
   if (!req.is("application/json")) return fail(415, "Expected JSON.");
-  const {credential, nonce, phone, password, action} = req.body || {};
+  const phone = mobile(req.body?.phone);
+  const {credential, nonce, password, action} = req.body || {};
   if (typeof credential !== "string" || !credential || credential.length > 8192 ||
       typeof nonce !== "string" || !/^[a-f0-9]{48}$/.test(nonce)) {
     return fail(400, "Please choose your Google account again.");
@@ -76,7 +78,7 @@ router.post("/api/auth/google", loginLimiter, async (req, res) => {
     }
     if (action !== "register") return res.json({step:"register",email});
     if (typeof phone !== "string" || !/^\d{10}$/.test(phone)) return fail(400, "Enter a 10-digit phone number.");
-    const existing = await users().select("id").eq("phone",phone).limit(1);
+    const existing = await users().select("id").in("phone",variants(phone)).limit(1);
     if (existing.error) return unavailable();
     if (existing.data.length) return fail(409, "This phone is already registered. Use your existing login.");
     const name = (claims.name || email.split("@")[0]).replace(/[<>]/g, "").trim().slice(0,80) || "Customer";

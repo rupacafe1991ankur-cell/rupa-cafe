@@ -19,8 +19,8 @@
       <form onsubmit="event.preventDefault(); runAuth(this, loginUser)">
         <a class="auth-brand" href="/">Rupa Cafe</a>
         <h2>Customer Login</h2>
-        <input id="loginEmail" required type="email" placeholder="Email Address">
-        <input id="loginPassword" required type="password" placeholder="Password">
+        <input id="loginPhone" required type="tel" inputmode="numeric" autocomplete="username" pattern="[0-9]{9}|0?[0-9]{10}" title="Enter your registered mobile number" placeholder="Mobile number (optional leading 0)">
+        <input id="loginPassword" autocomplete="current-password" required type="password" placeholder="Password">
         <button type="submit" class="btn">Login</button>
         <p style="text-align:center;">
           <a href="/forgot-password.html">Forgot Password?</a>
@@ -33,7 +33,7 @@
         <form id="googleDetails" hidden>
           <p id="googleAccount"></p>
           <p id="googlePrompt"></p>
-          <input id="googlePhone" aria-label="Phone number" required type="tel" autocomplete="tel-national" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit phone number">
+          <input id="googlePhone" aria-label="Phone number" required type="tel" autocomplete="tel-national" pattern="0?[0-9]{10}" placeholder="10-digit phone number">
           <input id="googlePassword" aria-label="Existing café password" required type="password" autocomplete="current-password" placeholder="Rupa Cafe password">
           <button type="submit" class="btn" id="googleContinue">Continue</button>
           <button type="button" class="btn" id="googleCancel">Cancel</button>
@@ -48,18 +48,18 @@
   <script src="/js/google-login.js" defer></script>
   <script>
     async function loginUser() {
-      const email = document.getElementById("loginEmail").value.trim();
+      const phone = document.getElementById("loginPhone").value.trim();
       const password = document.getElementById("loginPassword").value;
 
-      if (!email || !password) {
-        alert("Please enter email and password");
+      if (!phone || !password) {
+        alert("Please enter mobile number and password");
         return;
       }
 
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ phone, password })
       });
 
       const data = await res.json();
@@ -68,9 +68,6 @@
         return;
       }
 
-      if (!data.user.phone) {
-        data.user.phone = data.user.email;
-      }
 
       alert("Login Successful");
       finishCustomerLogin(data.user);
