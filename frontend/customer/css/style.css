@@ -570,3 +570,13 @@ footer {
 #googlePanel { overflow-wrap:anywhere; }
 #googleCancel { background:var(--muted); }
 #googleNotice:empty { display:none; }
+
+#customerInstall:not([hidden]) {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+  width:min(92%, 1080px); margin:16px auto 0; padding:10px 14px;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+}
+#customerInstall img { border-radius:12px }
+#customerInstall button { margin-left:auto; width:auto }
+#customerInstallHelp { flex-basis:100% }
+#customerInstallHelp p { margin:8px 0 }

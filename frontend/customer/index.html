@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rupa Cafe • Best Cafe & Food Ordering</title>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" href="/images/app-180.png">
+  <meta name="theme-color" content="#991016">
+  <meta name="apple-mobile-web-app-title" content="Rupa Cafe">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script defer src="/js/install.js"></script>
 </head>
 <body id="top">
   <!-- Store Closed Overlay -->
@@ -49,6 +56,17 @@
       </div>
     </div>
   </section>
+
+  <aside id="customerInstall" aria-label="Rupa Cafe app" hidden>
+    <img src="/images/app-180.png" width="44" height="44" alt="">
+    <strong>Rupa Cafe</strong>
+    <button class="btn-primary" type="button" aria-expanded="false" aria-controls="customerInstallHelp">Install App</button>
+    <div id="customerInstallHelp" hidden>
+      <p><b>iPhone</b> &middot; Open in Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.</p>
+      <p><b>Android</b> &middot; Open Chrome's menu and choose Add to Home screen, then Install.</p>
+      <p>Open the cup icon to order. An internet connection is required.</p>
+    </div>
+  </aside>
 
   <!-- Floating Quick Action Buttons -->
   <div class="floating-actions social-dock" aria-label="Quick Actions">
