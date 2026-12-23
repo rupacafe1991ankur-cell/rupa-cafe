@@ -3,7 +3,7 @@ const test = require("node:test");
 Object.assign(process.env, {
   VERCEL: "1",
   SUPABASE_URL: "https://example.invalid",
-  SUPABASE_ANON_KEY: "dummy",
+  SUPABASE_SERVICE_ROLE_KEY: "dummy",
   BREVO_SMTP_KEY: ""
 });
 const db = require("../../database/config/supabase");

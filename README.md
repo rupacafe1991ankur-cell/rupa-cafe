@@ -77,6 +77,8 @@ After enabling, check /api/auth/google/config and complete one real Google login
 
 ## Session security and rollout
 
-Deploy backend and frontend together. Configure a dedicated random SESSION_SECRET (32 random bytes or more) in backend production settings only. Keep it consistent across replicas. Rotating it signs everyone out. For compatibility when unset, signing uses a domain-separated key derived from SUPABASE_SERVICE_ROLE_KEY or BREVO_SMTP_KEY, then a process-local random key if neither exists. The last option is only reliable on a single process. Retire the legacy ADMIN_KEY after rollout.
+Deploy backend and frontend together. Configure a dedicated random SESSION_SECRET (32 random bytes or more) in backend production settings only. Keep it consistent across replicas. Rotating it signs everyone out. Vercel production requires SESSION_SECRET. Local development uses an ephemeral key when unset. Retire the legacy ADMIN_KEY after rollout.
 
 Existing customers and admins must sign in again. Admin sessions last 8 hours and customer sessions last 7 days. Logout removes the browser cookie. A copied stateless session can remain valid until expiration or key rotation. Password reset challenges and grants expire in 10 minutes. Rate limits are per process. Configure shared limits at the edge for multi-instance deployments. Keep the production origin allowlist in sync with any domain changes. Verify login, checkout, invoice, logout and password reset through the frontend domain after release.
+
+The backend requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Never put the service role key into frontend settings. Apply database/migrations/20261221_backend_only_rls.sql after verifying this backend. Direct anonymous and authenticated table access is disabled. Rollbacks must retain the server-only client.

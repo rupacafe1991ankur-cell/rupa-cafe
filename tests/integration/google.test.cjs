@@ -4,7 +4,7 @@ const bcrypt = require("bcrypt");
 const {OAuth2Client} = require("google-auth-library");
 const {replacePassword, readCredentials} = require("../../backend/services/customer-credentials");
 Object.assign(process.env, {
-  SUPABASE_URL:"https://example.invalid", SUPABASE_ANON_KEY:"dummy", GOOGLE_CLIENT_ID:"", VERCEL:"1"
+  SUPABASE_URL:"https://example.invalid", SUPABASE_SERVICE_ROLE_KEY:"dummy", GOOGLE_CLIENT_ID:"", VERCEL:"1"
 });
 const db = require("../../database");
 const app = require("../../backend/app");

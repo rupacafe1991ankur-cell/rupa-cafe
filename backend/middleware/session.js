@@ -7,8 +7,10 @@ const production = Boolean(process.env.VERCEL || process.env.NODE_ENV === "produ
 if (process.env.SESSION_SECRET && Buffer.byteLength(process.env.SESSION_SECRET)<32) {
   throw new Error("SESSION_SECRET requires at least 32 bytes.");
 }
-const root = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.BREVO_SMTP_KEY || crypto.randomBytes(32);
+if (process.env.VERCEL_ENV === "production" && !process.env.SESSION_SECRET) {
+  throw new Error("Production requires SESSION_SECRET.");
+}
+const root = process.env.SESSION_SECRET || crypto.randomBytes(32);
 const digest = value => crypto.createHmac("sha256", root).update("rupa:v1:" + value).digest("hex");
 const parse = cookieParser(digest("cookies"));
 const options = {httpOnly:true, secure:production, sameSite:"lax", path:"/"};

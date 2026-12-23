@@ -1,6 +1,6 @@
 // In-memory admin test data. Never contact the cafe database or email provider.
 Object.assign(process.env, {
-  VERCEL:"1", SUPABASE_URL:"https://example.invalid", SUPABASE_ANON_KEY:"dummy",
+  VERCEL:"1", SUPABASE_URL:"https://example.invalid", SUPABASE_SERVICE_ROLE_KEY:"dummy",
   ADMIN_USERNAME:"demo", ADMIN_PASSWORD:"local-demo", ADMIN_KEY:"fixture-only",
   BREVO_SMTP_LOGIN:"test@example.invalid", BREVO_SMTP_KEY:"dummy", SENDER_EMAIL:"sender@example.invalid",
   CLOUDINARY_API_KEY:"dummy", CLOUDINARY_API_SECRET:"dummy",

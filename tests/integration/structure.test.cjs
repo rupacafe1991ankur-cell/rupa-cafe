@@ -37,7 +37,7 @@ test("checkout lists the featured coupon once and excludes expired offers", () =
 
 // Keep this suite offline even when the developer has a configured .env.
 process.env.SUPABASE_URL = "";
-process.env.SUPABASE_ANON_KEY = "";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "";
 const app = require("../../api");
 let base, server;
 
