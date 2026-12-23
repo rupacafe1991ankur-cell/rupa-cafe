@@ -8,20 +8,37 @@
 </head>
 <body>
   <div class="auth-page">
-    <form class="auth-box" onsubmit="event.preventDefault(); runAuth(this, loginUser)">
-      <a class="auth-brand" href="/">Rupa Cafe</a>
-      <h2>Customer Login</h2>
-      <input id="loginEmail" required type="email" placeholder="Email Address">
-      <input id="loginPassword" required type="password" placeholder="Password">
-      <button type="submit" class="btn">Login</button>
-      <p style="text-align:center;">
-        <a href="/forgot-password.html">Forgot Password?</a>
-      </p>
-      <p>Don't have an account? <a href="/register.html">Register</a></p>
-    </form>
+    <div class="auth-box">
+      <form onsubmit="event.preventDefault(); runAuth(this, loginUser)">
+        <a class="auth-brand" href="/">Rupa Cafe</a>
+        <h2>Customer Login</h2>
+        <input id="loginEmail" required type="email" placeholder="Email Address">
+        <input id="loginPassword" required type="password" placeholder="Password">
+        <button type="submit" class="btn">Login</button>
+        <p style="text-align:center;">
+          <a href="/forgot-password.html">Forgot Password?</a>
+        </p>
+        <p>Don't have an account? <a href="/register.html">Register</a></p>
+      </form>
+      <section id="googlePanel" aria-label="Continue with Google" hidden>
+        <p>or</p>
+        <div id="googleBtn"></div>
+        <form id="googleDetails" hidden>
+          <p id="googleAccount"></p>
+          <p id="googlePrompt"></p>
+          <input id="googlePhone" aria-label="Phone number" required type="tel" autocomplete="tel-national" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit phone number">
+          <input id="googlePassword" aria-label="Existing café password" required type="password" autocomplete="current-password" placeholder="Rupa Cafe password">
+          <button type="submit" class="btn" id="googleContinue">Continue</button>
+          <button type="button" class="btn" id="googleCancel">Cancel</button>
+        </form>
+        <p id="googleNotice" role="status"></p>
+        <p><a href="/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms-and-conditions.html" target="_blank" rel="noopener">Terms</a></p>
+      </section>
+    </div>
   </div>
 
   <script src="/js/auth-form.js"></script>
+  <script src="/js/google-login.js" defer></script>
   <script>
     async function loginUser() {
       const email = document.getElementById("loginEmail").value.trim();
@@ -48,11 +65,8 @@
         data.user.phone = data.user.email;
       }
 
-      localStorage.setItem("rupaUser", JSON.stringify(data.user));
       alert("Login Successful");
-      const checkout = JSON.parse(sessionStorage.getItem("loginCheckout") || "null");
-      const home = checkout?.qr && checkout.table ? "/?table=" + encodeURIComponent(checkout.table) : "/";
-      window.location.href = home + (sessionStorage.getItem("loginCart") ? "#cartSection" : "");
+      finishCustomerLogin(data.user);
     }
   </script>
 </body>

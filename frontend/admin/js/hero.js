@@ -33,7 +33,7 @@ function resetSlideForm() {
 async function loadSlides() {
   const list = document.getElementById("slidesList");
   if (!list) return;
-  list.innerHTML = "<h3>Loading...</h3>";
+  if (!list.children.length) list.innerHTML = "<h3>Loading...</h3>";
 
   try {
     const res = await adminFetch("/api/hero-slides");

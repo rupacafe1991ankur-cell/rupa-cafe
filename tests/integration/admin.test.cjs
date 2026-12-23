@@ -358,6 +358,16 @@ test("admin panel", async t => {
             assert.match(sent.text,expected);
             assert.match(sent.html,expected);
           }
+          const endpoint = "orders/"+sample.id+"/cancellation-email";
+          const snapshot = JSON.stringify(rows);
+          assert.equal((await fetch(base+"/api/"+endpoint,{method:"POST"})).status,401);
+          if (scenario.steps.at(-1)[0] === "Cancelled") {
+            assert.equal((await json(endpoint,"POST",{})).emailStatus,"accepted");
+            assert.match(messages.at(-1).subject, /Cancelled/);
+          } else {
+            assert.equal((await request(endpoint,"POST",{})).status,409);
+          }
+          assert.equal(JSON.stringify(rows), snapshot);
           assert.equal(rows.notifications.length,notices+scenario.steps.length);
         } finally {
           rows.orders.pop();

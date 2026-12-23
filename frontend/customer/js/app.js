@@ -122,9 +122,10 @@ async function loadSite() {
 
   const floatingWhatsapp = document.getElementById("floatingWhatsapp");
   if (floatingWhatsapp && site.whatsapp) {
+    const digits = String(site.whatsapp).replace(/\D/g, "");
     floatingWhatsapp.href = site.whatsapp.startsWith("http")
       ? site.whatsapp
-      : "https://wa.me/" + String(site.whatsapp).replace(/\D/g, "");
+      : "https://wa.me/" + (digits.length === 10 ? "91" + digits : digits);
   }
 
   const offerEl = document.getElementById("offerText");

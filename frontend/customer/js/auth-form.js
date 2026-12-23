@@ -14,3 +14,10 @@ async function runAuth(form, action) {
     form.removeAttribute("aria-busy");
   }
 }
+
+function finishCustomerLogin(user) {
+  localStorage.setItem("rupaUser", JSON.stringify(user));
+  const checkout = JSON.parse(sessionStorage.getItem("loginCheckout") || "null");
+  const home = checkout?.qr && checkout.table ? "/?table=" + encodeURIComponent(checkout.table) : "/";
+  window.location.href = home + (sessionStorage.getItem("loginCart") ? "#cartSection" : "");
+}

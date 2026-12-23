@@ -481,6 +481,13 @@ header {
   transform: translateY(-1px);
 }
 
+.policy-note { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 18px; }
+.policy-note a { font-size:14px; color:var(--red-dark); text-decoration:underline; text-underline-offset:3px; }
+.footer-info { display:flex; flex-direction:column; gap:6px; }
+.footer-info h4 { color:white; margin:0 0 4px; }
+.footer-info a { font-size:13.5px; }
+.footer-info a:hover { text-decoration:underline; }
+
 /* Footer */
 .site-footer,
 footer {
@@ -559,3 +566,7 @@ footer {
     font-size: 12px;
   }
 }
+
+#googlePanel { overflow-wrap:anywhere; }
+#googleCancel { background:var(--muted); }
+#googleNotice:empty { display:none; }

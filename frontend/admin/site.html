@@ -5,6 +5,13 @@
   <meta charset="UTF-8">
   <title>Website Settings</title>
   <link rel="stylesheet" href="/admin/css/style.css">
+  <link rel="manifest" href="/admin/app.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icon-180.png">
+  <meta name="theme-color" content="#111318">
+  <meta name="apple-mobile-web-app-title" content="Rupa Admin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="/admin/js/app-install.js"></script>
 </head>
 <body>
   <div class="admin-layout">
@@ -44,8 +51,15 @@
   <script>
     let currentSiteData = null;
 
+    let editRevision = 0;
+    let savedRevision = 0;
+    document.querySelector(".form-box").addEventListener("input", () => { editRevision++; });
+
     async function loadSite() {
+      if (editRevision !== savedRevision) return;
+      const revision = editRevision;
       const s = await adminFetch("/api/site").then(r => r.json());
+      if (revision !== editRevision) return;
       currentSiteData = s && typeof s === "object" ? s : {};
 
       document.getElementById("name").value = currentSiteData.name || "";
@@ -61,6 +75,7 @@
     }
 
     async function saveSite() {
+      const revision = editRevision;
       if (!currentSiteData) return alert("Load settings before saving.");
       if (!await saveAdminChange("/api/site", {
         method: "PUT",
@@ -81,6 +96,7 @@
         })
       })) return;
 
+      savedRevision = revision;
       alert("Website settings saved successfully");
       loadSite();
     }
@@ -91,5 +107,6 @@
 
     loadSite();
   </script>
+  <script src="/admin/js/admin-sync.js"></script>
 </body>
 </html>

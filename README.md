@@ -40,3 +40,37 @@ With no Supabase URL or anonymous key the app serves a read-only preview. With c
 ## Example change
 
 For a checkout change, start with `frontend/customer/js/app.js` and `backend/routes/orders.js`. Check `backend/routes/reports.js` for effects on sales totals. Add tests under `tests/integration/` and run `npm test`. Register new routers in `backend/app.js` and keep the existing public URLs stable.
+
+## Separate production deployments
+
+The Vercel team is `rupacafe1991ankur-cell`. The static storefront and admin pages run in `rupa-cafe`. The API runs in `rupa-cafe-backend`. The frontend forwards /api/* and /sitemap.xml to the backend. Keep application credentials in backend production settings only. GOOGLE_CLIENT_ID is optional.
+
+Use the Vercel CLI from the generated directory. The repository root still has the previous combined configuration. Git pushes do not publish the split projects. Run npm test first, then run only the block for the project being updated. These PowerShell examples require a signed-in Vercel CLI on PATH.
+
+~~~powershell
+$api = node scripts/build-split.cjs backend
+if ($LASTEXITCODE -ne 0) { throw 'Backend packaging failed' }
+Push-Location -LiteralPath $api
+try {
+  vercel link --yes --scope rupacafe1991ankur-cell --project rupa-cafe-backend
+  if ($LASTEXITCODE -eq 0) { vercel deploy --prod --scope rupacafe1991ankur-cell }
+} finally { Pop-Location }
+
+$web = node scripts/build-split.cjs frontend https://rupa-cafe-backend.vercel.app
+if ($LASTEXITCODE -ne 0) { throw 'Frontend packaging failed' }
+Push-Location -LiteralPath $web
+try {
+  vercel link --yes --scope rupacafe1991ankur-cell --project rupa-cafe
+  if ($LASTEXITCODE -eq 0) { vercel deploy --prod --scope rupacafe1991ankur-cell }
+} finally { Pop-Location }
+~~~
+
+Verify /api/ping on both domains, then check /, /admin/login.html and /api/menu on the frontend.
+
+## Optional Google sign-in for customers
+
+The deployed customer origin is https://rupa-cafe.vercel.app. In Google Auth Platform, configure a Web application client with that exact authorized JavaScript origin (no path). Use the public client ID only. Enable it by adding GOOGLE_CLIENT_ID in the production environment of rupa-cafe-backend and redeploying that backend. Leave it unset to hide Google sign-in. No frontend environment variable, Google client secret, SQL migration or Supabase Auth provider is needed.
+
+Google sign-in accepts verified Gmail and managed Google accounts. On first use existing customers prove ownership with their café password. New customers give a 10-digit phone number. The existing users.password text column holds either a legacy bcrypt hash or a versioned Google subject and optional bcrypt hash. Do not roll back to a password-only reader after linking accounts. No Google ID token is stored. Admin login is separate.
+
+After enabling, check /api/auth/google/config and complete one real Google login from /login.html on the production origin. Google sign-in tests use simulated credentials.

@@ -862,3 +862,7 @@ tbody tr:last-child td {
 @media (min-width: 1561px) {
   .order-list .cancel-order-btn { margin-top: 8px; }
 }
+
+#adminInstallBox { margin: 12px 0; }
+#installHelp { overflow-wrap: anywhere; }
+@media (display-mode: standalone) { #adminInstallBox { display: none; } }

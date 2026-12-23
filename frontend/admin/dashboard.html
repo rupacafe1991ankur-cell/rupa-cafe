@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard • Rupa Cafe</title>
   <link rel="stylesheet" href="/admin/css/style.css">
+  <link rel="manifest" href="/admin/app.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icon-180.png">
+  <meta name="theme-color" content="#111318">
+  <meta name="apple-mobile-web-app-title" content="Rupa Admin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="/admin/js/app-install.js"></script>
 </head>
 <body>
   <div class="admin-layout">
@@ -37,6 +44,14 @@
         </div>
       </div>
 
+      <div id="adminInstallBox">
+      <button id="installAdmin" class="btn outline" type="button" aria-expanded="false" aria-controls="installHelp">Install Admin App</button>
+      <div id="installHelp" hidden>
+        <p><b>iPhone</b> · Safari → Share → Add to Home Screen → Open as Web App → Add</p>
+        <p><b>Android</b> · Chrome → ⋮ → Add to Home screen → Install</p>
+        <p>Use a trusted device. Sign in to manage live orders. Internet required.</p>
+      </div>
+    </div>
       <!-- Multi-Period Excel Report Studio -->
       <div class="report-studio">
         <div class="report-title">
@@ -357,5 +372,6 @@
 
     window.addEventListener("load", loadDashboard);
   </script>
+  <script src="/admin/js/admin-sync.js"></script>
 </body>
 </html>

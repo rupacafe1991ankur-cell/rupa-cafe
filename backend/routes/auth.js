@@ -4,6 +4,8 @@ const bcrypt = require("bcrypt");
 const { sendCafeMail, reportMailFailure } = require("../services/mail");
 const { loginLimiter } = require("../middleware/auth");
 
+const { readCredentials, replacePassword } = require("../services/customer-credentials");
+
 const otpStore = Object.create(null);
 const verifiedOtpUsers = Object.create(null);
 
@@ -77,7 +79,8 @@ router.post("/api/login", loginLimiter, async (req, res) => {
       });
     }
 
-    const match = await bcrypt.compare(req.body.password, user.password);
+    const {hash} = readCredentials(user.password);
+    const match = hash && await bcrypt.compare(req.body.password, hash);
     if (!match) {
       return res.json({
         success: false,
@@ -147,7 +150,7 @@ router.post("/api/reset-password", async (req, res) => {
     const { error } = await supabase
       .from("users")
       .update({
-        password: hashedPassword
+        password: replacePassword(user.password, hashedPassword)
       })
       .eq("email", req.body.email);
 

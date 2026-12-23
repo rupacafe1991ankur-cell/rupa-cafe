@@ -29,7 +29,7 @@
         <a href="#menu">Menu</a>
         <a href="#cartSection">Cart <span class="nav-cart-badge" id="cartCountBadge">0</span></a>
         <a href="#trackSection">Track Order</a>
-        <a href="#reviewsSection">Contact</a>
+        <a href="/contact.html">Contact</a>
       </nav>
     </div>
   </header>
@@ -54,7 +54,7 @@
   <div class="floating-actions social-dock" aria-label="Quick Actions">
     <a id="instagramLink" href="https://instagram.com" target="_blank" rel="noopener" class="float-icon-btn float-ig" title="Instagram">📷</a>
     <a id="facebookLink" href="https://facebook.com" target="_blank" rel="noopener" class="float-icon-btn float-fb" title="Facebook">f</a>
-    <a id="floatingWhatsapp" href="https://wa.me/918445089869" target="_blank" rel="noopener" class="float-wa">💬 Chat on WhatsApp</a>
+    <a id="floatingWhatsapp" href="https://wa.me/917017426165" target="_blank" rel="noopener" class="float-wa">💬 Chat on WhatsApp</a>
     <a href="#menu" class="float-order">🍽️ Order Now</a>
   </div>
 
@@ -140,6 +140,12 @@
         <p style="margin:4px 0;">Points Discount: ₹<span id="summaryPointsDiscount">0</span></p>
         <h3 style="margin:10px 0 14px;">Total: ₹<span id="total">0</span></h3>
 
+        <nav class="policy-note" aria-label="Checkout information">
+          <a href="/delivery-policy.html" target="_blank" rel="noopener">Delivery &amp; Pickup</a>
+          <a href="/refund-policy.html" target="_blank" rel="noopener">Refunds &amp; Cancellations</a>
+          <a href="/terms-and-conditions.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+          <a href="/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a>
+        </nav>
         <button type="button" class="btn-primary" style="width:100%;" id="placeOrderBtn" onclick="placeOrder()">Place Order</button>
       </div>
     </div>
@@ -170,6 +176,7 @@
         <option value="⭐">⭐ (1)</option>
       </select>
       <textarea id="reviewTextBox" placeholder="Write your review..."></textarea>
+      <p>Your name, rating and review may be public. <a style="text-decoration:underline" href="/privacy-policy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
       <button type="button" id="reviewSubmit" class="btn-add" onclick="submitReview()">Submit Review</button>
       <p id="reviewFeedback" role="status"></p>
     </div>
@@ -215,6 +222,20 @@
           <a href="/account.html">My Account</a>
         </div>
       </div>
+      <nav aria-label="Café information" class="footer-info">
+        <h4>Help &amp; Contact</h4>
+          <a href="/about.html">About Rupa Cafe</a>
+          <a href="/contact.html">Contact Us</a>
+          <a href="/faq.html">Frequently Asked Questions</a>
+        <a href="#reviewsSection">Customer Reviews</a>
+      </nav>
+      <nav aria-label="Policies" class="footer-info">
+        <h4>Policies</h4>
+          <a href="/delivery-policy.html">Delivery &amp; Pickup</a>
+          <a href="/refund-policy.html">Refunds &amp; Cancellations</a>
+          <a href="/terms-and-conditions.html">Terms &amp; Conditions</a>
+          <a href="/privacy-policy.html">Privacy Policy</a>
+      </nav>
       <div>
         <h4 style="margin:0 0 10px;color:#fff;">Admin</h4>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;">

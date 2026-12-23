@@ -300,6 +300,23 @@ async function emailOrderStatus(order) {
   }
 }
 
+// A manual retry must never repeat the cancellation or its points adjustment.
+router.post("/api/orders/:id/cancellation-email", adminAuth, async (req, res) => {
+  const {data: order, error} = await supabase.from("orders").select("*")
+    .eq("id", req.params.id).maybeSingle();
+  if (error) return res.status(503).json({success:false, message:"Could not load order."});
+  if (!order || order.status !== "Cancelled") {
+    return res.status(409).json({success:false, message:"Choose a cancelled order."});
+  }
+  const emailStatus = await emailOrderStatus(order);
+  if (emailStatus !== "accepted") {
+    return res.status(emailStatus === "skipped" ? 422 : 503).json({
+      success:false, message:emailStatus === "skipped" ? "Customer email unavailable." : "Email could not be sent."
+    });
+  }
+  res.json({success:true, emailStatus});
+});
+
 router.put("/api/orders/:id/status", adminAuth, async (req, res) => {
   if (req.body.status === "Cancelled") return cancelOrder(req.params.id, res, true);
   if (!["Pending","Accepted","Preparing","Ready","Out For Delivery","Delivered","Cancelled"].includes(req.body.status)) {

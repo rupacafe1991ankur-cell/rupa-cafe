@@ -38,6 +38,7 @@ if (!supabase) {
   app.use(require("./routes/reviews"));
   app.use(require("./routes/coupons"));
   app.use(require("./routes/auth"));
+  app.use(require("./routes/google"));
   app.use(require("./routes/favorites"));
   app.use(require("./routes/notifications"));
   app.use(require("./routes/loyalty"));

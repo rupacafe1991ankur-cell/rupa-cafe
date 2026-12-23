@@ -5,6 +5,13 @@
   <meta charset="UTF-8">
   <title>Rupa Cafe Admin Login</title>
   <link rel="stylesheet" href="/admin/css/style.css">
+  <link rel="manifest" href="/admin/app.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icon-180.png">
+  <meta name="theme-color" content="#111318">
+  <meta name="apple-mobile-web-app-title" content="Rupa Admin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="/admin/js/app-install.js"></script>
 </head>
 <body>
   <form class="login" onsubmit="event.preventDefault(); login()">
@@ -12,6 +19,14 @@
     <input id="user" autocomplete="username" required placeholder="Username">
     <input id="pass" autocomplete="current-password" required type="password" placeholder="Password">
     <button type="submit" class="btn">Login</button>
+    <div id="adminInstallBox">
+      <button id="installAdmin" class="btn outline" type="button" aria-expanded="false" aria-controls="installHelp">Install Admin App</button>
+      <div id="installHelp" hidden>
+        <p><b>iPhone</b> · Safari → Share → Add to Home Screen → Open as Web App → Add</p>
+        <p><b>Android</b> · Chrome → ⋮ → Add to Home screen → Install</p>
+        <p>Use a trusted device. Sign in to manage live orders. Internet required.</p>
+      </div>
+    </div>
   </form>
 
   <script>

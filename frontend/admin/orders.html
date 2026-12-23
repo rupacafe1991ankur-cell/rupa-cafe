@@ -5,6 +5,13 @@
   <meta charset="UTF-8">
   <title>Customer Orders</title>
   <link rel="stylesheet" href="/admin/css/style.css">
+  <link rel="manifest" href="/admin/app.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icon-180.png">
+  <meta name="theme-color" content="#111318">
+  <meta name="apple-mobile-web-app-title" content="Rupa Admin">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script src="/admin/js/app-install.js"></script>
 </head>
 <body>
   <div class="admin-layout">
@@ -234,6 +241,7 @@
               </select>
               ${o.status === "Pending" ? `<button type="button" class="cancel-order-btn" onclick="cancelOrder('${o.id}')" style="background:#dc2626;color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;">❌ Cancel</button>` : ""}
               <br><br>
+              ${o.status === "Cancelled" ? `<button type="button" class="btn outline small" data-id="${escapeHTML(o.id)}" onclick="resendCancellation(this)">Resend cancellation email</button>` : ""}
               <button type="button" onclick="deleteOrder('${o.id}')">Delete</button>
               <button type="button" class="btn green" data-phone="${escapeHTML(o.phone)}" data-id="${o.id}" data-status="${escapeHTML(o.status)}" onclick="sendWhatsApp(this.dataset.phone, this.dataset.id, this.dataset.status)">📲 WhatsApp Customer</button>
               <br><br>
@@ -262,6 +270,24 @@
       } finally {
         savingStatuses.delete(id);
         try { await loadOrders(); } finally { control.disabled = false; }
+      }
+    }
+
+    async function resendCancellation(button) {
+      const id = button.dataset.id;
+      if (savingStatuses.has(id) || !confirm("Resend cancellation email for #" + id + "?")) return;
+      savingStatuses.add(id);
+      button.disabled = true;
+      try {
+        const response = await adminFetch("/api/orders/" + encodeURIComponent(id) + "/cancellation-email", {
+          method: "POST", headers: getAdminHeaders()
+        });
+        if ((await response.json()).emailStatus === "accepted") alert("Cancellation email accepted for delivery.");
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        savingStatuses.delete(id);
+        button.disabled = false;
       }
     }
 
@@ -301,10 +327,11 @@
 
     loadAdminName();
     loadOrders();
-    setInterval(() => loadOrders(true), 10000);
+    setInterval(() => { if (!document.hidden && navigator.onLine) loadOrders(true).catch(console.error); }, 10000);
   </script>
   <audio id="newOrderSound" preload="auto">
     <source src="/sounds/beep.mp3" type="audio/mpeg" />
   </audio>
+  <script src="/admin/js/admin-sync.js"></script>
 </body>
 </html>
