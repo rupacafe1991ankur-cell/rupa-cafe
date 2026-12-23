@@ -218,7 +218,7 @@ router.post("/api/order", session.owner, async (req, res) => {
     }
     return res.status(500).json({
       success: false,
-      message: orderInsertError.message
+      message: "Could not save order. Please review your cart and try again."
     });
   }
 
@@ -239,6 +239,10 @@ router.post("/api/order", session.owner, async (req, res) => {
           ${emailTableLine(dineInLabel(order))}
           ${orderType === "takeaway" ? "<p>Take Away · Pay at the counter when you collect your order.</p>" : ""}
           <p>Order ID: ${order.id}</p>
+          ${couponDiscount || loyaltyDiscount ? `<p>Food subtotal: &#8377;${calculatedTotal}</p>
+            <p>Coupon discount: &#8377;${couponDiscount}</p>
+            <p>Loyalty discount: &#8377;${loyaltyDiscount} (${pointsUsed} points)</p>
+            <p>Delivery charge: &#8377;${deliveryCharge}</p>` : ""}
           <p>Total: ₹${order.total}</p>
           <p>Status: ${order.status}</p>
           <p>Thank you for ordering from Rupa Cafe ❤️</p>

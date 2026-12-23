@@ -216,6 +216,19 @@ test("admin panel", async t => {
     await save(path,"PUT",{points:0});
     assert.equal((await json(path)).points,0);
     await save(path,"PUT",{points:initial});
+    const phone="0000000098";
+    const target="points/"+phone;
+    assert.equal((await request(target,"PUT",{points:100})).status,404);
+    rows.users.push({phone});
+    try {
+      await save(target,"PUT",{points:100});
+      assert.equal(rows.points.find(r=>r.phone===phone)?.points,100);
+      await save(target,"PUT",{points:0});
+      assert.deepEqual(rows.points.filter(r=>r.phone===phone),[{id:rows.points.length,phone,points:0}]);
+    } finally {
+      rows.users.pop();
+      rows.points=rows.points.filter(r=>r.phone!==phone);
+    }
   });
 
   await t.test("reviews and coupons",async()=>{
