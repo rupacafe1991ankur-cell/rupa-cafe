@@ -59,11 +59,34 @@ test("admin panel", async t => {
   await require("node:events").once(server,"listening");
   const base="http://127.0.0.1:"+server.address().port;
   let key;
-  const request=(path,method="GET",body)=>fetch(base+"/api/"+path,{
-    method,headers:{"Content-Type":"application/json","x-admin-key":key||""},
-    body:JSON.stringify(body)
-  });
+  const cookies=new Map();
+  function fixtureCustomer(phone) {
+    const res=Object.create(app.response);
+    res.req={secret:require("../../backend/middleware/session").digest("cookies")};
+    res.append=(_,value)=>storeCookie(value);
+    require("../../backend/middleware/session").issue(res,"customer",phone,60);
+  }
+  function storeCookie(value) {
+    const pair=value.split(";")[0];
+    const name=pair.split("=")[0];
+    if (!name.endsWith("-admin")) cookies.set(name,pair);
+  }
+  const request=async(path,method="GET",body)=>{
+    const response=await fetch(base+"/api/"+path,{
+      method,headers:{"Content-Type":"application/json",cookie:[key,...cookies.values()].filter(Boolean).join("; ")},
+      body:JSON.stringify(body)
+    });
+    for(const value of response.headers.getSetCookie()) storeCookie(value);
+    return response;
+  };
   const json=async (...args)=>(await request(...args)).json();
+  async function adminLogin(){
+    const r=await request("admin-login","POST",{username:"demo",password:"local-demo"});
+    assert.deepEqual(await r.json(),{success:true});
+    const cookie=r.headers.get("set-cookie");
+    assert.match(cookie,/HttpOnly; Secure; SameSite=Lax/);
+    return cookie.split(";")[0];
+  }
   const save=async (...args)=>assert.equal((await json(...args)).success,true,args[0]);
   await t.test("login and restricted pages",async()=>{
     for (const page of ["login","orders","dashboard","menu","loyalty","reviews","coupons","site","hero"]) {
@@ -75,8 +98,26 @@ test("admin panel", async t => {
     }
     assert.equal((await request("orders")).status,401);
     assert.equal((await json("hero-slides")).data.length,1);
-    key=(await json("admin-login","POST",{username:"demo",password:"local-demo"})).adminKey;
-    assert.equal(key,"fixture-only");
+    key=await adminLogin();
+    assert.ok(key);
+  });
+  await t.test("private routes require a valid role and matching account",async()=>{
+    const old=await fetch(base+"/api/orders",{headers:{"x-admin-key":process.env.ADMIN_KEY}});
+    assert.equal(old.status,401);
+    assert.equal((await fetch(base+"/api/orders",{headers:{cookie:key+"x"}})).status,401);
+    assert.equal((await fetch(base+"/api/admin-logout",{method:"POST",headers:{origin:"https://example.invalid",cookie:key}})).status,403);
+    const admin=key;
+    key=undefined;
+    for (const path of ["my-orders/0000000000","notifications/0000000000","points/0000000000","favorites/0000000000","order/"+orderId,"invoice/"+orderId,"loyalty-leaderboard"]) assert.equal((await request(path)).status,401,path);
+    fixtureCustomer("0000000099");
+    assert.equal((await request("order/"+orderId+"/cancel","PUT")).status,404);
+    assert.equal((await request("invoice/"+orderId)).status,404);
+    assert.equal((await request("my-orders/0000000000")).status,403);
+    assert.equal((await request("order","POST",{phone:"0000000000"})).status,403);
+    assert.equal((await request("orders")).status,401);
+    assert.equal((await request("customer-logout","POST")).status,200);
+    assert.equal((await request("points/0000000099")).status,401);
+    key=admin;
   });
   await t.test("image upload, validation and cleanup",async t=>{
     const cloud=require("cloudinary").v2;
@@ -97,9 +138,10 @@ test("admin panel", async t => {
       form.append("category","Drinks");
       form.append("price",price);
       form.append("available","true");
-      form.append("image",new Blob(["sample"],{type}),"sample.png");
-      return {method:"POST",headers:{"x-admin-key":key},body:form};
+      form.append("image",new Blob([Buffer.from("89504e470d0a1a0a","hex")],{type}),"sample.png");
+      return {method:"POST",headers:{cookie:key},body:form};
     }
+    assert.equal((await fetch(base+"/api/upload-hero",upload("image/jpeg"))).status,415);
     const hero=await fetch(base+"/api/upload-hero",upload());
     assert.equal((await hero.json()).url,image);
     assert.equal((await fetch(base+"/api/upload-hero",upload("text/plain"))).status,415);
@@ -160,6 +202,7 @@ test("admin panel", async t => {
   });
 
   await t.test("manual points changes require admin access and whole non-negative points",async()=>{
+    fixtureCustomer("0000000000");
     const path = "points/0000000000";
     const initial = (await json(path)).points;
     const anonymous = await fetch(base+"/api/"+path, {
@@ -298,6 +341,8 @@ test("admin panel", async t => {
     assert.match(messages[5].subject,/Password Reset OTP/);
     const otp = messages[5].html.match(/\b\d{6}\b/)[0];
     await save("verify-otp","POST",{email:user.email,otp});
+    const isolated=await fetch(base+"/api/reset-password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:user.email,password:"other-password"})});
+    assert.equal((await isolated.json()).success,false);
     await save("reset-password","POST",{email:user.email,password:"updated-test-password"});
     await save("login","POST",{email:user.email,password:"updated-test-password"});
     key = admin;
@@ -342,7 +387,7 @@ test("admin panel", async t => {
         try {
           for (const [status,expected] of scenario.steps) {
             const update = scenario.customerCancel
-              ? async () => (await fetch(base+"/api/order/"+sample.id+"/cancel",{method:"PUT"})).json()
+              ? () => json("order/"+sample.id+"/cancel","PUT")
               : () => json("orders/"+sample.id+"/status","PUT",{status});
             const count = messages.length;
             assert.equal((await update()).emailStatus,"accepted");
@@ -378,6 +423,7 @@ test("admin panel", async t => {
   });
   await t.test("delivery availability, distance, COD and customer tracking",async()=>{
     const admin = key;
+    fixtureCustomer("0000000002");
     const body={customer:"Sample",phone:"0000000002",items:[{id:1,qty:2}],orderType:"delivery",
       paymentMethod:"cod",latitude:29.685183,longitude:77.6743935,total:100};
     await save("site","PUT",{storeClosed:false,deliveryEnabled:false});
@@ -412,6 +458,7 @@ test("admin panel", async t => {
   });
   await t.test("takeaway ignores stale delivery details and supports counter pickup only",async()=>{
     const phone="0000000003";
+    fixtureCustomer(phone);
     const {order}=await json("order","POST",{
       customer:"Pickup",phone,items:[{id:1,qty:1}],orderType:"takeaway",paymentMethod:"counter",
       tableNumber:"4",address:"old",landmark:"old",latitude:29.7,longitude:77.67,deliveryCharge:30,total:40
@@ -420,7 +467,7 @@ test("admin panel", async t => {
     assert.equal(order.deliveryCharge,0);
     for(const field of ["address","landmark","latitude","longitude","tableNumber"]) assert.equal(order[field],"");
     const path="orders/"+order.id;
-    key=(await json("admin-login","POST",{username:process.env.ADMIN_USERNAME,password:process.env.ADMIN_PASSWORD})).adminKey;
+    key=await adminLogin();
     for(const status of ["Accepted","Preparing","Ready"]) await save(path+"/status","PUT",{status});
     assert.equal((await request(path+"/status","PUT",{status:"Out For Delivery"})).status,400);
     const ready=(await json("order/"+order.id)).order;
@@ -439,8 +486,9 @@ test("admin panel", async t => {
   });
   await t.test("customer and admin cancellation reverse points once and exclude cancelled sales",async()=>{
     const phone="0000000004";
+    fixtureCustomer(phone);
     rows.points.push({phone,points:100});
-    const admin=(await json("admin-login","POST",{username:process.env.ADMIN_USERNAME,password:process.env.ADMIN_PASSWORD})).adminKey;
+    const admin=await adminLogin();
     key=admin;
     const initial=(await json("dashboard-stats")).totalRevenue;
     for(const byAdmin of [false,true]){
@@ -480,7 +528,8 @@ test("admin panel", async t => {
   });
   await t.test("coupon and points stack, reconcile in reports and reverse on cancellation",async t=>{
     const phone="0000000005";
-    const admin=(await json("admin-login","POST",{username:process.env.ADMIN_USERNAME,password:process.env.ADMIN_PASSWORD})).adminKey;
+    fixtureCustomer(phone);
+    const admin=await adminLogin();
     key=admin;
     const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
     await save("coupons","POST",{code:"combo",discount:15,minOrder:100,active:true,expiry:today});
@@ -608,14 +657,16 @@ test("admin panel", async t => {
     assert.match(message,/No items available/);
     assert.equal(checkout,undefined);
     assert.equal(history[0].items[0].price,35);
-    const stale={orderType:"takeaway",paymentMethod:"counter",items:[history[0].items[0]]};
+    fixtureCustomer("0000000005");
+    const stale={phone:"0000000005",orderType:"takeaway",paymentMethod:"counter",items:[history[0].items[0]]};
     assert.equal((await request("order","POST",stale)).status,409);
     assert.equal((await request("order","POST",{...stale,items:[history[0].items[1]]})).status,400);
   });
   await t.test("reorder uses the new price for coupon eligibility and preserves both sales",async()=>{
     const phone="0000000006";
+    fixtureCustomer(phone);
     rows.points.push({phone,points:200});
-    const admin=(await json("admin-login","POST",{username:process.env.ADMIN_USERNAME,password:process.env.ADMIN_PASSWORD})).adminKey;
+    const admin=await adminLogin();
     key=admin;
     const before=(await json("dashboard-stats")).totalRevenue;
     await save("coupons","POST",{code:"PRICE15",discount:15,minOrder:100,active:true});
@@ -656,8 +707,9 @@ test("admin panel", async t => {
   });
   await t.test("partial reorder checks coupon minimum before points and updates on quantity changes",async()=>{
     const phone="0000000007";
+    fixtureCustomer(phone);
     rows.points.push({phone,points:212});
-    const admin=(await json("admin-login","POST",{username:process.env.ADMIN_USERNAME,password:process.env.ADMIN_PASSWORD})).adminKey;
+    const admin=await adminLogin();
     key=admin;
     await save("coupons","POST",{code:"PARTIAL",discount:15,minOrder:100,active:true});
     key=undefined;

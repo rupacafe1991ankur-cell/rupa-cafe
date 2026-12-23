@@ -48,13 +48,8 @@
   <script src="/admin/js/admin.js"></script>
   <script>
     async function loadPoints() {
-      const adminKey = localStorage.getItem("adminKey") || "";
 
-      const response = await adminFetch("/api/all-points", {
-        headers: {
-          "x-admin-key": adminKey
-        }
-      });
+      const response = await adminFetch("/api/all-points");
 
       const data = await response.json();
 

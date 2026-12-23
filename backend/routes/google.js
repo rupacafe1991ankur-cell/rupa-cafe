@@ -48,7 +48,10 @@ router.post("/api/auth/google", loginLimiter, async (req, res) => {
   if (!email.endsWith("@gmail.com") && !claims.hd) {
     return fail(403, "Use Gmail or a managed Google account, or sign in with your café password.");
   }
-  const success = user => res.json({success:true, user:{name:user.name, phone:user.phone, email:user.email}});
+  const success = user => {
+    require('../middleware/session').issue(res,'customer',String(user.phone),10080);
+    return res.json({success:true, user:{name:user.name, phone:user.phone, email:user.email}});
+  };
   const conflict = () => fail(409, "This account is already in use. Sign in with your existing method.");
   try {
     const users = () => db.from("users");

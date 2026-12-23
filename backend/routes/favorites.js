@@ -1,8 +1,9 @@
+const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { menuItemForDisplay } = require("../services/menu");
 
-router.get("/api/favorites/:phone", async (req, res) => {
+router.get("/api/favorites/:phone", session.owner, async (req, res) => {
   try {
     const { data: favorites, error: favError } = await supabase
       .from("favorites")
@@ -33,7 +34,7 @@ router.get("/api/favorites/:phone", async (req, res) => {
   }
 });
 
-router.post("/api/favorites", async (req, res) => {
+router.post("/api/favorites", session.owner, async (req, res) => {
   const { data: exists } = await supabase
     .from("favorites")
     .select("*")
@@ -56,7 +57,7 @@ router.post("/api/favorites", async (req, res) => {
   if (error) {
     return res.json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -65,7 +66,7 @@ router.post("/api/favorites", async (req, res) => {
   });
 });
 
-router.delete("/api/favorites/:phone/:itemId", async (req, res) => {
+router.delete("/api/favorites/:phone/:itemId", session.owner, async (req, res) => {
   const { error } = await supabase
     .from("favorites")
     .delete()

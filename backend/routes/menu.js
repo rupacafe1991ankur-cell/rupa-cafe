@@ -46,7 +46,7 @@ router.post("/api/menu", adminAuth, upload.single("image"), validateFood, async 
     if (error.code) await discardNewUpload(req.file);
     return res.json({
       success: false,
-      message: error.message,
+      message: "Could not complete request.",
       error
     });
   }
@@ -65,7 +65,7 @@ router.put("/api/menu/:id", adminAuth, upload.single("image"), validateFood, asy
     if (error.code) await discardNewUpload(req.file);
     return res.json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -104,7 +104,7 @@ router.delete("/api/menu/:id", adminAuth, async (req, res) => {
       console.log("DELETE MENU ERROR:", error);
       return res.status(500).json({
         success: false,
-        message: error.message
+        message: "Could not complete request."
       });
     }
 
@@ -115,7 +115,7 @@ router.delete("/api/menu/:id", adminAuth, async (req, res) => {
     console.log(err);
     return res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });

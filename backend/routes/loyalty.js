@@ -1,3 +1,4 @@
+const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
@@ -8,7 +9,7 @@ router.get("/api/all-points", adminAuth, async (req, res) => {
   res.json(data || []);
 });
 
-router.get("/api/points/:phone", async (req, res) => {
+router.get("/api/points/:phone", session.owner, async (req, res) => {
   const { data: user } = await supabase
     .from("points")
     .select("*")
@@ -36,7 +37,7 @@ router.put("/api/points/:phone", adminAuth, async (req, res) => {
   if (error) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -45,7 +46,7 @@ router.put("/api/points/:phone", adminAuth, async (req, res) => {
   });
 });
 
-router.get("/api/loyalty-leaderboard", async (req, res) => {
+router.get("/api/loyalty-leaderboard", adminAuth, async (req, res) => {
   const { data } = await supabase
     .from("points")
     .select("*")

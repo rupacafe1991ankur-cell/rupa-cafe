@@ -271,6 +271,7 @@
     }
 
     function handleUserLogout() {
+      fetch("/api/customer-logout",{method:"POST",keepalive:true});
       localStorage.removeItem("rupaUser");
       localStorage.removeItem("user");
       syncHeaderUserState();

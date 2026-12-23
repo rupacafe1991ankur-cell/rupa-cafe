@@ -35,7 +35,14 @@ db.from = table => ({
 });
 
 test("checkout accepts only the cash method for each order type", async t => {
-  const server = require("../../backend/app").listen(0, "127.0.0.1");
+  const app=require("../../backend/app");
+  const session=require("../../backend/middleware/session");
+  const res=Object.create(app.response);
+  res.req={secret:session.digest("cookies")};
+  let cookie;
+  res.append=(_,value)=>{cookie=value.split(";")[0];};
+  session.issue(res,"customer","test",60);
+  const server = app.listen(0, "127.0.0.1");
   t.after(() => server.close());
   await require("node:events").once(server, "listening");
   for (const [orderType, paymentMethod, expected] of [
@@ -43,8 +50,8 @@ test("checkout accepts only the cash method for each order type", async t => {
     ["delivery", "counter", null], ["dinein", "cod", null], ["takeaway", "card", null]
   ]) {
     const response = await fetch("http://127.0.0.1:" + server.address().port + "/api/order", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({items: [{id: 1, qty: 2}], orderType, paymentMethod,
+      method: "POST", headers: {cookie,"Content-Type": "application/json"},
+      body: JSON.stringify({phone:"test",items: [{id: 1, qty: 2}], orderType, paymentMethod,
         latitude: 29.685183, longitude: 77.6743935})
     });
     assert.equal(response.status, expected ? 200 : 400);
@@ -56,8 +63,10 @@ test("checkout accepts only the cash method for each order type", async t => {
     }
   }
   assert.equal(orders.length, 3);
+  assert.equal(balance,232); // The three signed-in orders earned 10 + 10 + 12 points.
+  balance = 200; // Start the redemption scenarios with a known balance.
   const place = async overrides => fetch("http://127.0.0.1:" + server.address().port + "/api/order", {
-    method: "POST", headers: {"Content-Type":"application/json"},
+    method: "POST", headers: {cookie,"Content-Type":"application/json"},
     body: JSON.stringify({items:[{id:1,qty:2}], phone:"test", orderType:"dinein",
       paymentMethod:"counter", loyaltyDiscount:10, total:90, ...overrides})
   });

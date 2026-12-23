@@ -1,8 +1,9 @@
+const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
 
-router.get("/api/notifications/:phone", async (req, res) => {
+router.get("/api/notifications/:phone", session.owner, async (req, res) => {
   const { data, error } = await supabase
     .from("notifications")
     .select("*")
@@ -17,7 +18,7 @@ router.get("/api/notifications/:phone", async (req, res) => {
   res.json(data || []);
 });
 
-router.delete("/api/notifications/:phone", async (req, res) => {
+router.delete("/api/notifications/:phone", session.owner, async (req, res) => {
   const { error } = await supabase
     .from("notifications")
     .delete()
@@ -45,7 +46,7 @@ router.post("/api/notifications", adminAuth, async (req, res) => {
   if (error) {
     return res.json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 

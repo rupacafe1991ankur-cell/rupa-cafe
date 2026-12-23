@@ -6,7 +6,7 @@ const { couponExpired } = require("../services/coupons");
 router.get("/api/coupons", async (req, res) => {
   const { data, error } = await supabase.from("coupons").select("*");
   if (error) {
-    if (req.get("x-admin-key")) return res.status(503).json({success:false, message:"Could not load coupons"});
+    if (require("../middleware/session").isAdmin(req)) return res.status(503).json({success:false, message:"Could not load coupons"});
     return res.json([]);
   }
   res.json((data || []).map(c => ({
@@ -32,7 +32,7 @@ router.post("/api/coupons", adminAuth, async (req, res) => {
   if (error) {
     return res.json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 

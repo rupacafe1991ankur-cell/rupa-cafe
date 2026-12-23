@@ -1,10 +1,7 @@
 let editingSlideId = null;
 
 function heroAuthHeaders(extra = {}) {
-  return {
-    ...extra,
-    "x-admin-key": localStorage.getItem("adminKey") || ""
-  };
+  return extra;
 }
 
 function resetSlideForm() {

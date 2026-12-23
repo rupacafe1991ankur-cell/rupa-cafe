@@ -9,7 +9,7 @@
 
   let refreshing = false;
   async function refresh() {
-    if (refreshing || document.hidden || !navigator.onLine || !localStorage.getItem("adminKey")) return;
+    if (refreshing || document.hidden || !navigator.onLine || !localStorage.getItem("adminSignedIn")) return;
     if (document.activeElement?.matches("select, input, textarea, [contenteditable=true]")) return;
     if (document.querySelector(".form-box button:disabled, #deliveryToggleBtn:disabled, #storeToggleBtn:disabled")) return;
     refreshing = true;

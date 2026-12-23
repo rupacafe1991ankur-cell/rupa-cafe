@@ -1,9 +1,10 @@
+const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const PDFDocument = require("pdfkit");
 const { readJSON, siteFile } = require("../../database/preview");
 
-router.get("/api/invoice/:id", async (req, res) => {
+router.get("/api/invoice/:id", session.orderOwner, async (req, res) => {
   const {data: settings} = await supabase.from("site_settings").select("data").eq("id",1).maybeSingle();
   const site = settings?.data || readJSON(siteFile, {});
 

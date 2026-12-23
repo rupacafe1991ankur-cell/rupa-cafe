@@ -327,9 +327,7 @@
         }
 
         const query = customQuery || `period=${encodeURIComponent(period)}`;
-        const res = await adminFetch(`/api/download-report?${query}`, {
-          headers: { "x-admin-key": getAdminKey() }
-        });
+        const res = await adminFetch(`/api/download-report?${query}`);
 
         if (!res.ok) {
           alert("Failed to download report");

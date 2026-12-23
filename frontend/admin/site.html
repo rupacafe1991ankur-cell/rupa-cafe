@@ -80,8 +80,7 @@
       if (!await saveAdminChange("/api/site", {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json",
-          "x-admin-key": localStorage.getItem("adminKey") || ""
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           name: document.getElementById("name").value,

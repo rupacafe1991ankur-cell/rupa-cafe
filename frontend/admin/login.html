@@ -53,7 +53,8 @@
           return;
         }
 
-        localStorage.setItem("adminKey", data.adminKey);
+        localStorage.removeItem("adminKey");
+        localStorage.setItem("adminSignedIn","1");
         location.href = "/admin/dashboard.html";
       } catch (err) {
         console.error(err);

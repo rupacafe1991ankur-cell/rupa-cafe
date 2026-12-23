@@ -704,6 +704,12 @@ async function submitOrder() {
   });
 
   const data = await res.json();
+  if (res.status === 401) {
+    saveLoginCheckout();
+    localStorage.removeItem("rupaUser");
+    location.href="/login.html";
+    return;
+  }
   if (!data.success) {
     alert(data.message || "Order failed");
     return;
@@ -899,6 +905,7 @@ if (Array.isArray(loginCart) && loginCart.length) {
 }
 
 function logoutUser() {
+  fetch("/api/customer-logout",{method:"POST",keepalive:true});
   localStorage.removeItem("rupaUser");
   alert("Logged Out");
   window.location.reload();

@@ -74,3 +74,9 @@ The deployed customer origin is https://rupa-cafe.vercel.app. In Google Auth Pla
 Google sign-in accepts verified Gmail and managed Google accounts. On first use existing customers prove ownership with their café password. New customers give a 10-digit phone number. The existing users.password text column holds either a legacy bcrypt hash or a versioned Google subject and optional bcrypt hash. Do not roll back to a password-only reader after linking accounts. No Google ID token is stored. Admin login is separate.
 
 After enabling, check /api/auth/google/config and complete one real Google login from /login.html on the production origin. Google sign-in tests use simulated credentials.
+
+## Session security and rollout
+
+Deploy backend and frontend together. Configure a dedicated random SESSION_SECRET (32 random bytes or more) in backend production settings only. Keep it consistent across replicas. Rotating it signs everyone out. For compatibility when unset, signing uses a domain-separated key derived from SUPABASE_SERVICE_ROLE_KEY or BREVO_SMTP_KEY, then a process-local random key if neither exists. The last option is only reliable on a single process. Retire the legacy ADMIN_KEY after rollout.
+
+Existing customers and admins must sign in again. Admin sessions last 8 hours and customer sessions last 7 days. Logout removes the browser cookie. A copied stateless session can remain valid until expiration or key rotation. Password reset challenges and grants expire in 10 minutes. Rate limits are per process. Configure shared limits at the edge for multi-instance deployments. Keep the production origin allowlist in sync with any domain changes. Verify login, checkout, invoice, logout and password reset through the frontend domain after release.

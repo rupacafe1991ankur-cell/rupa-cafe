@@ -2,14 +2,24 @@ const router = require("express").Router();
 const supabase = require("../../database");
 const bcrypt = require("bcrypt");
 const { sendCafeMail, reportMailFailure } = require("../services/mail");
-const { loginLimiter } = require("../middleware/auth");
+const { loginLimiter, limit } = require("../middleware/auth");
 
 const { readCredentials, replacePassword } = require("../services/customer-credentials");
 
-const otpStore = Object.create(null);
-const verifiedOtpUsers = Object.create(null);
-
-router.post("/api/register", async (req, res) => {
+const {issue,read,clear,digest} = require("../middleware/session");
+router.post(["/api/register","/api/login","/api/send-otp","/api/verify-otp","/api/reset-password","/api/admin-login"],(req,res,next)=>{
+  if (!req.body || Object.values(req.body).some(v=>typeof v!=="string" || v.length>512)) {
+    return res.status(400).json({success:false,message:"Invalid input."});
+  }
+  if (["/api/register","/api/reset-password"].includes(req.path) &&
+      (!req.body.password || req.body.password.length<8 || Buffer.byteLength(req.body.password)>72)) {
+    return res.status(400).json({success:false,message:"Use at least 8 characters and at most 72 bytes for your password."});
+  }
+  next();
+});
+router.post("/api/admin-logout", (req,res)=>{clear(res,"admin");res.json({success:true});});
+router.post("/api/customer-logout", (req,res)=>{clear(res,"customer");res.json({success:true});});
+router.post("/api/register", limit(15), async (req, res) => {
   try {
     const { name, phone, email, password } = req.body;
 
@@ -48,7 +58,7 @@ router.post("/api/register", async (req, res) => {
     if (error) {
       return res.json({
         success: false,
-        message: error.message
+        message: "Account request failed."
       });
     }
 
@@ -56,10 +66,10 @@ router.post("/api/register", async (req, res) => {
       success: true
     });
   } catch (err) {
-    console.log(err);
+    console.error("Account request failed",err.name);
     res.json({
       success: false,
-      message: err.message
+      message: "Account request failed."
     });
   }
 });
@@ -88,36 +98,34 @@ router.post("/api/login", loginLimiter, async (req, res) => {
       });
     }
 
-    delete user.password;
+    issue(res,"customer",String(user.phone),10080);
 
     res.json({
       success: true,
-      user
+      user:{name:user.name,phone:user.phone,email:user.email}
     });
   } catch (err) {
-    console.log(err);
+    console.error("Account request failed",err.name);
     res.json({
       success: false,
-      message: err.message
+      message: "Account request failed."
     });
   }
 });
 
-router.post("/api/admin-login", (req, res) => {
-  if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD || !process.env.ADMIN_KEY) {
+router.post("/api/admin-login", limit(10,true), (req, res) => {
+  if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
     return res.status(503).json({ success: false, message: "Admin login is unavailable." });
   }
-  const username = (req.body.username || "").trim();
-  const password = (req.body.password || "").trim();
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "").trim();
 
   if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
-    return res.json({
-      success: true,
-      adminKey: process.env.ADMIN_KEY
-    });
+    issue(res,"admin",true,480);
+    return res.json({success:true});
   }
 
-  return res.json({
+  return res.status(401).json({
     success: false,
     message: "Invalid Admin Credentials"
   });
@@ -125,7 +133,8 @@ router.post("/api/admin-login", (req, res) => {
 
 router.post("/api/reset-password", async (req, res) => {
   try {
-    if (!(verifiedOtpUsers[req.body.email] > Date.now())) {
+    const grant = read(req,"reset");
+    if (!grant || grant.email !== req.body.email) {
       return res.json({
         success: false,
         message: "OTP Verification Required"
@@ -147,34 +156,35 @@ router.post("/api/reset-password", async (req, res) => {
       });
     }
 
-    const { error } = await supabase
+    if (grant.version !== digest("version:"+user.password)) return res.status(403).json({success:false,message:"Request a new OTP."});
+    const { error, data:changed } = await supabase
       .from("users")
       .update({
         password: replacePassword(user.password, hashedPassword)
       })
-      .eq("email", req.body.email);
+      .eq("email", req.body.email).eq("password",user.password).select("phone").maybeSingle();
 
-    if (error) {
+    if (error || !changed) {
       return res.json({
         success: false,
-        message: error.message
+        message: "Account request failed."
       });
     }
 
-    delete verifiedOtpUsers[req.body.email];
+    clear(res,"reset");
     res.json({
       success: true
     });
   } catch (err) {
-    console.log(err);
+    console.error("Account request failed",err.name);
     res.json({
       success: false,
-      message: err.message
+      message: "Account request failed."
     });
   }
 });
 
-router.post("/api/send-otp", async (req, res) => {
+router.post("/api/send-otp", limit(5), async (req, res) => {
   try {
     const { data: user } = await supabase
       .from("users")
@@ -183,19 +193,15 @@ router.post("/api/send-otp", async (req, res) => {
       .single();
 
     if (!user) {
-      return res.json({
-        success: false,
-        message: "Email not found"
-      });
+      return res.json({success:true});
     }
 
     const otp = String(require("node:crypto").randomInt(100000, 1000000));
-    delete otpStore[req.body.email];
-    delete verifiedOtpUsers[req.body.email];
-
+    clear(res,"reset");
+    clear(res,"challenge");
     await sendCafeMail(user.email, "Rupa Cafe Password Reset OTP",
       `<h2>Your OTP is ${otp}</h2><p>Valid for 10 minutes.</p>`);
-    otpStore[req.body.email] = {code:otp, expires:Date.now() + 600000};
+    issue(res,"challenge",{email:user.email,version:digest("version:"+user.password),proof:digest("otp:"+user.email+":"+otp)},10);
 
     res.json({
       success: true
@@ -206,19 +212,19 @@ router.post("/api/send-otp", async (req, res) => {
   }
 });
 
-router.post("/api/verify-otp", (req, res) => {
+router.post("/api/verify-otp", limit(8), (req, res) => {
   const email = (req.body.email || "").trim();
   const enteredOtp = (req.body.otp || "").trim();
-  const storedOtp = otpStore[email];
-  if (!storedOtp || storedOtp.expires <= Date.now() || storedOtp.code !== enteredOtp) {
+  const challenge = read(req,"challenge");
+  if (!challenge || challenge.email!==email || challenge.proof!==digest("otp:"+email+":"+enteredOtp)) {
     return res.json({
       success: false,
       message: "Invalid OTP"
     });
   }
 
-  delete otpStore[email];
-  verifiedOtpUsers[email] = Date.now() + 600000;
+  clear(res,"challenge");
+  issue(res,"reset",{email,version:challenge.version},10);
   res.json({
     success: true
   });

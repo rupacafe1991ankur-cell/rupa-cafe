@@ -7,33 +7,32 @@ function validAdminImage(file) {
   return true;
 }
 
-function getAdminKey() {
-  return localStorage.getItem("adminKey") || "";
+localStorage.removeItem("adminKey");
+function hasAdminSession() {
+  return localStorage.getItem("adminSignedIn") || "";
 }
 
-if (!getAdminKey() && !location.pathname.includes("login.html")) {
+if (!hasAdminSession() && !location.pathname.includes("login.html")) {
   location.href = "/admin/login.html";
 }
 
 function getAdminHeaders(extra = {}) {
   return {
     "Content-Type": "application/json",
-    ...extra,
-    "x-admin-key": getAdminKey()
+    ...extra
   };
 }
 
-function logout() {
-  localStorage.removeItem("adminKey");
+async function logout() {
+  await fetch("/api/admin-logout",{method:"POST"});
+  localStorage.removeItem("adminSignedIn");
   location.href = "/admin/login.html";
 }
 
 
 async function adminFetch(url, options = {}) {
   try {
-    const response = await fetch(url, {
-      ...options, headers: {...options.headers, "x-admin-key": getAdminKey()}
-    });
+    const response = await fetch(url, options);
     if (response.status === 401) logout();
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));

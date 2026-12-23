@@ -1,3 +1,6 @@
+function accountText(value) {
+  return String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+}
 const user = JSON.parse(localStorage.getItem("rupaUser") || "null");
 if (!user) {
   window.location.href = "/login.html";
@@ -16,7 +19,9 @@ if (user) {
 
 async function loadFavorites() {
   if (!userIdentifier) return;
-  const favorites = await fetch("/api/favorites/" + encodeURIComponent(userIdentifier)).then(r => r.json());
+  const response = await fetch("/api/favorites/" + encodeURIComponent(userIdentifier));
+  if (response.status===401) { localStorage.removeItem("rupaUser"); location.href="/login.html"; return; }
+  const favorites = await response.json();
   const favItems = Array.isArray(favorites) ? favorites : [];
 
   document.getElementById("favoriteCount").innerText = favItems.length;
@@ -24,8 +29,8 @@ async function loadFavorites() {
     ? favItems.map(item => `
         <div class="card">
           <div style="font-size:24px;">❤️</div>
-          <h3>${item.name}</h3>
-          <p>${item.category}</p>
+          <h3>${accountText(item.name)}</h3>
+          <p>${accountText(item.category)}</p>
           <p>₹${item.price}</p>
           <button type="button" class="btn" onclick="removeFavorite(${item.id})">❌ Remove</button>
         </div>
@@ -77,7 +82,7 @@ async function loadOrders() {
     ? myOrders.map(order => `
         <div class="card">
           <h3>Order #${order.id}</h3>
-          <p>${orderTypeLabel(order)}</p>
+          <p>${accountText(orderTypeLabel(order))}</p>
           <p>₹${order.total}</p>
           <p class="order-status ${String(order.status || "").replace(/\s/g, "")}">${order.status}</p>
           <p>Payment: ${paymentLabel(order)}</p>
@@ -114,7 +119,7 @@ async function reorder(id) {
     }
     const qty = Number(old.qty) || 1;
     if (Number(item.price) !== Number(old.price)) {
-      changes.push(`${item.name}: ₹${old.price} → ₹${item.price} each`);
+      changes.push(`${accountText(item.name)}: ₹${old.price} → ₹${item.price} each`);
     }
     cart.push({...item, qty});
   }
@@ -146,8 +151,8 @@ async function loadNotifications() {
   document.getElementById("notificationList").innerHTML = list.length
     ? list.map(n => `
         <div class="card">
-          <p>${n.message}</p>
-          <small>${n.time || ""}</small>
+          <p>${accountText(n.message)}</p>
+          <small>${accountText(n.time || "")}</small>
         </div>
       `).join("")
     : "<p style='text-align:center;'>No notifications yet</p>";
@@ -184,6 +189,7 @@ function loadRecentOrders() {
 }
 
 function logoutUser() {
+  fetch("/api/customer-logout",{method:"POST",keepalive:true});
   localStorage.removeItem("rupaUser");
   window.location.href = "/login.html";
 }

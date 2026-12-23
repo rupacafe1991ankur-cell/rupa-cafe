@@ -25,8 +25,8 @@ if (target === "backend") {
   for (const dir of ["backend", "database/config", "database/preview", "database/index.js", "api/index.js"]) {
     copy(dir, dir, [".js", ".json"]);
   }
-  const { name, version, dependencies } = require("../package.json");
-  write("package.json", { name: name + "-backend", version, private: true, dependencies });
+  const { name, version, dependencies, overrides } = require("../package.json");
+  write("package.json", { name: name + "-backend", version, private: true, dependencies, overrides });
   const lock = require("../package-lock.json");
   lock.name = name + "-backend";
   lock.packages[""] = { name: lock.name, version, dependencies };
@@ -44,6 +44,13 @@ if (target === "backend") {
   copy("frontend/admin", "public/admin", assets);
   write("vercel.json", {
     framework: null, buildCommand: "", installCommand: "", outputDirectory: "public",
+    headers: [{source:"/(.*)",headers:[
+      {key:"X-Content-Type-Options",value:"nosniff"},
+      {key:"X-Frame-Options",value:"DENY"},
+      {key:"Referrer-Policy",value:"strict-origin-when-cross-origin"},
+      {key:"Permissions-Policy",value:"camera=(), microphone=(), geolocation=(self)"},
+      {key:"Content-Security-Policy",value:"base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"}
+    ]}],
     rewrites: [
       { source: "/api/:path*", destination: origin + "/api/:path*" },
       { source: "/sitemap.xml", destination: origin + "/sitemap.xml" }

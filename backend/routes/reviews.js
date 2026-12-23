@@ -1,23 +1,24 @@
+const {isAdmin} = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
 
 router.get("/api/reviews", async (req, res) => {
   let query = supabase.from("reviews").select("*");
-  if (!process.env.ADMIN_KEY || req.get("x-admin-key") !== process.env.ADMIN_KEY) {
+  if (!isAdmin(req)) {
     query = query.eq("approved", true);
   }
   const { data, error } = await query.order("id", { ascending: false });
 
   if (error) {
-    if (req.get("x-admin-key")) return res.status(503).json({success:false, message:"Could not load reviews"});
+    if (isAdmin(req)) return res.status(503).json({success:false, message:"Could not load reviews"});
     return res.json([]);
   }
 
   res.json(data || []);
 });
 
-router.post("/api/reviews", async (req, res) => {
+router.post("/api/reviews", require("../middleware/auth").limit(12), async (req, res) => {
   if (!String(req.body.name || "").trim() || !String(req.body.review || "").trim()) {
     return res.status(400).json({success:false,message:"Enter a name and review."});
   }

@@ -12,11 +12,12 @@ module.exports = function handleError(err, req, res, next) {
     console.error("Image upload failed", err.http_code);
     return res.status(502).json({success:false, message:"Image upload failed. Check the file and Cloudinary configuration."});
   }
+  if ([400,413].includes(err.status)) return res.status(err.status).json({success:false,message:"Invalid request body."});
   console.error("Server Error:", err.code || err.name);
   if (req.path.startsWith("/api/")) {
     return res.status(500).json({
       success: false,
-      message: err.message || "Internal Server Error"
+      message: "Internal Server Error"
     });
   }
   res.status(500).send("Internal Server Error");

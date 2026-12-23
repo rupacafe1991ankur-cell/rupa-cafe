@@ -114,8 +114,7 @@
     async function loadOrders(background = false) {
       if (background && statusInUse()) return;
       const request = ++requestNumber;
-      const adminKey = localStorage.getItem("adminKey") || "";
-      let orders = await adminFetch("/api/orders", { headers: { "x-admin-key": adminKey } }).then(r => r.json());
+      let orders = await adminFetch("/api/orders").then(r => r.json());
       if (request !== requestNumber || !Array.isArray(orders) || (background && statusInUse())) return;
 
       const searchValue = document.getElementById("orderSearch")?.value?.toLowerCase() || "";
@@ -294,8 +293,7 @@
     async function deleteOrder(id) {
       if (!confirm("Delete this order?")) return;
       if (!await saveAdminChange("/api/orders/" + encodeURIComponent(id), {
-        method: "DELETE",
-        headers: { "x-admin-key": localStorage.getItem("adminKey") || "" }
+        method: "DELETE"
       })) return;
       loadOrders();
     }
@@ -309,8 +307,7 @@
     async function markPaymentPaid(id) {
       if (!confirm("Mark payment as paid?")) return;
       if (!await saveAdminChange("/api/orders/" + encodeURIComponent(id) + "/payment", {
-        method: "PUT",
-        headers: { "x-admin-key": localStorage.getItem("adminKey") || "" }
+        method: "PUT"
       })) return;
       loadOrders();
     }
@@ -319,7 +316,7 @@
       if (!confirm("Cancel this order and reverse its loyalty points? Any cash refund must be handled separately.")) return loadOrders();
       if (!await saveAdminChange("/api/orders/" + encodeURIComponent(id) + "/status", {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "x-admin-key": localStorage.getItem("adminKey") || "" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "Cancelled" })
       })) return loadOrders();
       loadOrders();

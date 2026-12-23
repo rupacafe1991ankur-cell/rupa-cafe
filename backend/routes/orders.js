@@ -1,3 +1,4 @@
+const session = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
@@ -52,9 +53,9 @@ async function changePoints(phone, delta) {
   return false;
 }
 
-router.post("/api/order", async (req, res) => {
+router.post("/api/order", session.owner, async (req, res) => {
   const items = req.body.items;
-  if (!Array.isArray(items) || !items.length || items.some(i => !i || !Number.isSafeInteger(i.qty) || i.qty < 1)) {
+  if (!Array.isArray(items) || !items.length || items.length > 150 || items.some(i => !i || !Number.isSafeInteger(i.qty) || i.qty < 1 || i.qty > 1000)) {
     return res.status(400).json({success:false, message:"Invalid cart."});
   }
 
@@ -107,6 +108,7 @@ router.post("/api/order", async (req, res) => {
       });
     }
     const qty = cartItem.qty;
+    cartItem.id = originalItem.id;
     cartItem.price = originalItem.price;
     cartItem.name = originalItem.name;
     calculatedTotal += Number(originalItem.price) * qty;
@@ -159,6 +161,7 @@ router.post("/api/order", async (req, res) => {
     return res.status(409).json({success:false, message:"Prices or offers changed. Review your cart before ordering."});
   }
 
+  if (!Number.isFinite(total) || total < 0) return res.status(400).json({success:false,message:"Invalid order total."});
   const order = {
     id: Date.now(),
     tableNumber: orderType === "dinein" ? req.body.tableNumber || "" : "",
@@ -257,7 +260,7 @@ router.get("/api/orders", adminAuth, async (req, res) => {
   if (error) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -352,7 +355,7 @@ router.put("/api/orders/:id/status", adminAuth, async (req, res) => {
   if (error) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -390,7 +393,7 @@ router.put("/api/orders/:id/payment", adminAuth, async (req, res) => {
   if (error) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -406,7 +409,7 @@ router.delete("/api/orders/:id", adminAuth, async (req, res) => {
   if (error) {
     return res.json({
       success: false,
-      message: error.message
+      message: "Could not complete request."
     });
   }
 
@@ -415,7 +418,7 @@ router.delete("/api/orders/:id", adminAuth, async (req, res) => {
   });
 });
 
-router.get("/api/order/:id", async (req, res) => {
+router.get("/api/order/:id", session.orderOwner, async (req, res) => {
   const { data: order, error } = await supabase
     .from("orders")
     .select("*")
@@ -434,7 +437,7 @@ router.get("/api/order/:id", async (req, res) => {
   });
 });
 
-router.put("/api/order/:id/cancel", (req, res) => cancelOrder(req.params.id, res, false));
+router.put("/api/order/:id/cancel", session.orderOwner, (req, res) => cancelOrder(req.params.id, res, false));
 
 async function cancelOrder(id, res, admin) {
   const orders = () => supabase.from("orders");
@@ -472,7 +475,7 @@ async function cancelOrder(id, res, admin) {
   res.json({success:true, emailStatus});
 }
 
-router.get("/api/my-orders/:phone", async (req, res) => {
+router.get("/api/my-orders/:phone", session.owner, async (req, res) => {
   const { data, error } = await supabase
     .from("orders")
     .select("*")

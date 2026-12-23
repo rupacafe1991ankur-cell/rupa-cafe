@@ -1,3 +1,4 @@
+const {isAdmin} = require("../middleware/session");
 const router = require("express").Router();
 const supabase = require("../../database");
 const { adminAuth } = require("../middleware/auth");
@@ -22,7 +23,7 @@ router.post("/api/upload-hero", adminAuth, upload.single("image"), async (req, r
 router.get("/api/hero-slides", async (req, res) => {
   try {
     let query = supabase.from("hero_slides").select("*");
-    if (!process.env.ADMIN_KEY || req.get("x-admin-key") !== process.env.ADMIN_KEY) {
+    if (!isAdmin(req)) {
       query = query.eq("active", true);
     }
     const {data, error} = await query.order("sort_order", {ascending:true});
@@ -31,7 +32,7 @@ router.get("/api/hero-slides", async (req, res) => {
       console.log("Hero Slides Error:", error);
       return res.status(500).json({
         success: false,
-        message: error.message
+        message: "Could not complete request."
       });
     }
 
@@ -43,7 +44,7 @@ router.get("/api/hero-slides", async (req, res) => {
     console.log(err);
     res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });
@@ -58,7 +59,7 @@ router.post("/api/hero-slides", adminAuth, async (req, res) => {
     if (countError) {
       return res.status(500).json({
         success: false,
-        message: countError.message
+        message: "Could not complete request."
       });
     }
 
@@ -81,7 +82,7 @@ router.post("/api/hero-slides", adminAuth, async (req, res) => {
       console.error(error);
       return res.status(500).json({
         success: false,
-        message: error.message
+        message: "Could not complete request."
       });
     }
 
@@ -93,7 +94,7 @@ router.post("/api/hero-slides", adminAuth, async (req, res) => {
     console.error(err);
     res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });
@@ -120,7 +121,7 @@ router.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
       if (error) {
         return res.status(500).json({
           success: false,
-          message: error.message
+          message: "Could not complete request."
         });
       }
     }
@@ -131,7 +132,7 @@ router.put("/api/hero-slides/reorder", adminAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });
@@ -157,7 +158,7 @@ router.put("/api/hero-slides/:id", adminAuth, async (req, res) => {
     if (error) {
       return res.status(500).json({
         success: false,
-        message: error.message
+        message: "Could not complete request."
       });
     }
 
@@ -168,7 +169,7 @@ router.put("/api/hero-slides/:id", adminAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });
@@ -184,7 +185,7 @@ router.delete("/api/hero-slides/:id", adminAuth, async (req, res) => {
     if (error) {
       return res.status(500).json({
         success: false,
-        message: error.message
+        message: "Could not complete request."
       });
     }
 
@@ -194,7 +195,7 @@ router.delete("/api/hero-slides/:id", adminAuth, async (req, res) => {
   } catch (err) {
     res.status(500).json({
       success: false,
-      message: err.message
+      message: "Could not complete request."
     });
   }
 });
